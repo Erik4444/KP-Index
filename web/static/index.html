@@ -1,78 +1,116 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>KP-Index Monitor — Aurora Watch</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aurora Watch – Kp index monitor</title>
+  <meta name="description" content="Live geomagnetic Kp index from GFZ Potsdam with aurora visibility hints for Germany. Open-source dashboard built with FastAPI and Chart.js.">
+  <meta name="theme-color" content="#070a12">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Aurora Watch – Kp index monitor">
+  <meta property="og:description" content="Live geomagnetic Kp index with aurora visibility hints for Germany.">
+  <meta property="og:url" content="https://kp.eviere.de/">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%236aa8ec' d='M12 2l1.09 6.26L19 7l-4.26 4.74L19 17l-5.91-1.26L12 22l-1.09-6.26L5 17l4.26-5.26L5 7l5.91 1.26z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/style.css?v=2">
 </head>
 <body>
 
   <header class="site-header">
-    <div class="header-left">
-      <svg class="logo-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 2L13.09 8.26L19 7L14.74 11.74L19 17L13.09 15.74L12 22L10.91 15.74L5 17L9.26 11.74L5 7L10.91 8.26L12 2Z" fill="currentColor"/>
-      </svg>
-      <div>
-        <h1>Aurora Watch</h1>
-        <span class="subtitle">KP-Index Monitor · Deutschland</span>
+    <div class="container header-inner">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2l1.09 6.26L19 7l-4.26 4.74L19 17l-5.91-1.26L12 22l-1.09-6.26L5 17l4.26-5.26L5 7l5.91 1.26z" fill="currentColor"/>
+        </svg>
+        <div>
+          <h1 class="brand-name">Aurora Watch</h1>
+          <p class="brand-tagline" data-i18n="tagline">Kp index monitor · Germany</p>
+        </div>
       </div>
-    </div>
-    <div class="header-right">
-      <div id="current-kp-card" class="kp-card">
-        <span class="kp-card-label">Aktueller KP</span>
-        <span id="kp-value" class="kp-card-value">—</span>
-        <span id="kp-storm-badge" class="kp-storm-badge">Lädt...</span>
-      </div>
+      <nav class="lang-switch" aria-label="Language" data-i18n-aria="languageLabel">
+        <a href="?lang=en" hreflang="en" lang="en" aria-current="true">EN</a>
+        <a href="?lang=de" hreflang="de" lang="de">DE</a>
+      </nav>
     </div>
   </header>
 
-  <main>
+  <main class="container">
 
-    <section class="status-section">
-      <div id="aurora-alert" class="aurora-alert">
-        <div class="aurora-alert-icon">☀</div>
-        <div class="aurora-alert-text">
-          <div id="aurora-visibility" class="aurora-visibility-main">Lade Daten...</div>
-          <div id="last-updated" class="aurora-visibility-sub"></div>
+    <section class="card status" id="status" aria-labelledby="status-title">
+      <div class="status-kp">
+        <h2 class="eyebrow" id="status-title" data-i18n="currentKp">Current Kp</h2>
+        <span class="kp-value" id="kp-value">–</span>
+        <span class="kp-decimal" id="kp-decimal"></span>
+      </div>
+      <div class="status-body">
+        <span class="level-badge"><span class="dot" aria-hidden="true"></span><span id="level-name" data-i18n="loading">Loading…</span></span>
+        <p class="status-headline" id="status-headline" aria-live="polite"></p>
+        <p class="status-hint" id="status-hint"></p>
+        <dl class="status-meta">
+          <div><dt data-i18n="metaInterval">Interval</dt><dd id="meta-interval">–</dd></div>
+          <div><dt data-i18n="metaSource">Source</dt><dd id="meta-source">–</dd></div>
+          <div><dt data-i18n="metaUpdated">Updated</dt><dd id="meta-updated">–</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="chart-title">
+      <div class="card-header">
+        <h2 id="chart-title" data-i18n="chartTitle">Kp history</h2>
+        <div class="range" role="group" aria-label="Time range" data-i18n-aria="rangeLabel">
+          <button type="button" data-days="1" aria-pressed="false" data-i18n="range1">24 h</button>
+          <button type="button" data-days="3" aria-pressed="true" data-i18n="range3">3 days</button>
+          <button type="button" data-days="7" aria-pressed="false" data-i18n="range7">7 days</button>
+          <button type="button" data-days="30" aria-pressed="false" data-i18n="range30">30 days</button>
         </div>
       </div>
-      <div id="refresh-info" class="refresh-info">
-        <span id="refresh-countdown">Aktualisiert in —</span>
+      <div class="chart-wrap">
+        <canvas id="kp-chart" role="img" aria-label="Bar chart of Kp values"></canvas>
+        <p class="chart-error" id="chart-error" hidden></p>
       </div>
+      <p class="note" data-i18n="chartNote">Three-hour intervals, times in UTC. Bars above the dashed line reach storm level (Kp 5− or higher, NOAA G1).</p>
     </section>
 
-    <section class="chart-section">
-      <div class="section-header">
-        <h2>KP-Verlauf</h2>
-        <div class="time-range-buttons" role="group" aria-label="Zeitraum">
-          <button class="range-btn active" data-days="1">24h</button>
-          <button class="range-btn" data-days="3">3 Tage</button>
-          <button class="range-btn" data-days="7">7 Tage</button>
-          <button class="range-btn" data-days="30">30 Tage</button>
-        </div>
-      </div>
-      <div class="chart-wrapper">
-        <canvas id="kp-chart" aria-label="KP-Index Verlauf"></canvas>
-      </div>
+    <section class="card" aria-labelledby="scale-title">
+      <h2 id="scale-title" data-i18n="scaleTitle">Aurora visibility by Kp level</h2>
+      <table class="scale">
+        <thead>
+          <tr>
+            <th scope="col" data-i18n="thKp">Kp</th>
+            <th scope="col" data-i18n="thLevel">Level</th>
+            <th scope="col" data-i18n="thReach">Aurora seen down to¹</th>
+            <th scope="col" data-i18n="thGermany">In Germany (47–55° N)</th>
+          </tr>
+        </thead>
+        <tbody id="scale-body"></tbody>
+      </table>
+      <p class="note" data-i18n="scaleNote">¹ Typical equatorward extent in geomagnetic latitude, from the NOAA Space Weather Scales. In Central Europe, geomagnetic latitude is a few degrees lower than geographic latitude. The Germany column is a rough guide: Kp is a global three-hour index, and darkness, clear skies and local substorm activity matter just as much.</p>
     </section>
 
-    <section class="scale-section">
-      <h2>KP-Skala &amp; Sichtbarkeit</h2>
-      <div class="scale-grid" id="scale-grid"></div>
-    </section>
+    <div class="info-grid">
+      <section class="card prose" aria-labelledby="about-title">
+        <h2 id="about-title" data-i18n="aboutTitle">What is the Kp index?</h2>
+        <p data-i18n="aboutP1">The Kp index is the standard measure of global geomagnetic activity. For every three-hour interval (00–03 UTC, 03–06 UTC, …) it condenses the disturbance of Earth's magnetic field measured at 13 observatories around the globe into one number on a quasi-logarithmic scale from 0 (quiet) to 9 (extreme storm). Values come in thirds: 5− = 4.67, 5o = 5.00, 5+ = 5.33.</p>
+        <p data-i18n="aboutP2">From Kp 5 onwards NOAA speaks of a geomagnetic storm (G1–G5). The stronger the storm, the further the auroral oval expands from the polar regions towards the equator, which makes Kp a widely used indicator for aurora chances at mid-latitudes. The name comes from the German “planetarische Kennziffer” (planetary index).</p>
+      </section>
+
+      <section class="card prose" aria-labelledby="data-title">
+        <h2 id="data-title" data-i18n="dataTitle">Data sources</h2>
+        <p data-i18n-html="dataP1">Kp values come from the <a href="https://kp.gfz.de/en/">Kp service of GFZ Potsdam</a>, which produces the official index. GFZ publishes preliminary values in near real time and replaces them with definitive values later.</p>
+        <p data-i18n-html="dataP2">If GFZ has not published an interval yet, the monitor falls back to the <a href="https://www.swpc.noaa.gov/products/planetary-k-index">estimated planetary Kp</a> from NOAA's Space Weather Prediction Center (SWPC). Hover over or tap a bar to see where its value comes from.</p>
+        <p data-i18n-html="dataP3">The server caches source data for a few minutes, and this page refreshes every three minutes. The JSON API behind it is documented at <a href="/docs">/docs</a>.</p>
+      </section>
+    </div>
 
   </main>
 
   <footer class="site-footer">
-    <span>Daten: <a href="https://kp.gfz.de" target="_blank" rel="noopener">GFZ Potsdam</a> (CC BY 4.0) + <a href="https://www.swpc.noaa.gov" target="_blank" rel="noopener">NOAA SWPC</a></span>
-    <span>KP-Index · Geomagnetischer Sturm-Index</span>
+    <div class="container footer-inner">
+      <p data-i18n-html="footerData">Kp data: <a href="https://kp.gfz.de/en/">GFZ German Research Centre for Geosciences</a> (<a href="https://doi.org/10.5880/Kp.0001">Matzka et al., 2021</a>), licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Fallback estimates: <a href="https://www.swpc.noaa.gov/">NOAA SWPC</a>.</p>
+      <p data-i18n-html="footerProject">Aurora hints are rough guides, not a forecast. Open source (MIT) on <a href="https://github.com/Erik4444/KP-Index">GitHub</a>.</p>
+    </div>
   </footer>
 
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
-  <script src="/static/app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js" integrity="sha384-wFIO1nJgUOP2XDesMi2Xqyej8+jLnzOfBrJbdvz7Pp+UI88xOiL08fKFupi2KqR0" crossorigin="anonymous"></script>
+  <script src="/static/app.js?v=2"></script>
 </body>
 </html>
