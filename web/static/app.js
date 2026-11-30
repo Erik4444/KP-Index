@@ -339,7 +339,7 @@ const STRINGS = {
       legendFluxMean: '81-Tage-Mittel',
       legendFluxOutlook: '27-Tage-Vorschau (NOAA)',
       legendOpsSat: 'OPS-SAT im Orbit',
-      opsSatExample: '<strong>OPS-SAT:</strong> Das fliegende Labor der ESA startete am 18. Dezember 2019, im Monat des Sonnenminimums, in eine Bahn in 515 km Höhe. Seine Mission endete mit dem Wiedereintritt in der Nacht vom 22. auf den 23. Mai 2024. Nach Angaben der ESA erhöhte der unerwartet starke Anstieg der Sonnenaktivität ab Anfang 2024 den Luftwiderstand und leitete den frühen Abstieg ein (<a href="https://www.esa.int/articles/about-us/directorates/operations/mission-complete-for-esa-s-ops-sat-flying-laboratory">ESA</a>).',
+      opsSatExample: '<strong>Beispiel:</strong> Der Anstieg der Sonnenaktivität ab Anfang 2024 erhöhte den Luftwiderstand auf ESAs OPS-SAT, der daraufhin früher sank und im Mai 2024 verglühte (<a href="https://www.esa.int/articles/about-us/directorates/operations/mission-complete-for-esa-s-ops-sat-flying-laboratory">ESA</a>).',
       fluxNote: 'F10.7 wird täglich um 20 UTC, zur Mittagszeit vor Ort, am Dominion Radio Astrophysical Observatory in Penticton, Kanada, gemessen, in Solar Flux Units (1 sfu = 10⁻²² W m⁻² Hz⁻¹). Im Sonnenminimum liegt der Wert um 70 sfu. Er folgt der extremen UV-Strahlung der Sonne, die in der Thermosphäre absorbiert wird und sich vom Boden aus nicht messen lässt. Dichtemodelle wie NRLMSISE-00 verwenden F10.7 zusammen mit dem geomagnetischen Ap-Index. Das 81-Tage-Mittel glättet die 27-tägige Rotation der Sonne; auch die Vorschau der NOAA beruht auf ihr, denn aktive Regionen kommen nach etwa 27 Tagen wieder in Sicht.',
       levelsTitle: 'Was die Sturmstufen bedeuten',
       thLevel: 'Stufe',
