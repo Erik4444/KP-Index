@@ -49,8 +49,41 @@
           <div><dt data-i18n="metaInterval">Interval</dt><dd id="meta-interval">–</dd></div>
           <div><dt data-i18n="metaSource">Source</dt><dd id="meta-source">–</dd></div>
           <div><dt data-i18n="metaUpdated">Updated</dt><dd id="meta-updated">–</dd></div>
+          <div><dt data-i18n="metaHp30">Hp30 (30 min)</dt><dd id="meta-hp30">–</dd></div>
+          <div><dt data-i18n="metaForecast">Forecast, next 24 h</dt><dd id="meta-forecast">–</dd></div>
         </dl>
       </div>
+    </section>
+
+    <section class="card" aria-labelledby="wind-title">
+      <div class="card-header">
+        <h2 id="wind-title" data-i18n="windTitle">Solar wind at L1</h2>
+        <span class="card-meta" id="wind-meta"></span>
+      </div>
+      <div class="wind-grid">
+        <div class="tile" id="tile-speed">
+          <span class="tile-label" data-i18n="windSpeed">Speed</span>
+          <span class="tile-value"><span id="wind-speed">–</span> <small>km/s</small></span>
+          <svg class="spark" id="spark-speed" viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden="true"></svg>
+        </div>
+        <div class="tile" id="tile-density">
+          <span class="tile-label" data-i18n="windDensity">Density</span>
+          <span class="tile-value"><span id="wind-density">–</span> <small>p/cm³</small></span>
+          <svg class="spark" id="spark-density" viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden="true"></svg>
+        </div>
+        <div class="tile" id="tile-bz">
+          <span class="tile-label" data-i18n="windBz">Bz (north–south)</span>
+          <span class="tile-value"><span id="wind-bz">–</span> <small>nT</small> <span class="tile-sub" id="wind-bz-dir"></span></span>
+          <svg class="spark" id="spark-bz" viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden="true"></svg>
+        </div>
+        <div class="tile" id="tile-bt">
+          <span class="tile-label" data-i18n="windBt">Bt (total field)</span>
+          <span class="tile-value"><span id="wind-bt">–</span> <small>nT</small></span>
+          <svg class="spark" id="spark-bt" viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden="true"></svg>
+        </div>
+      </div>
+      <p class="chart-error wind-error" id="wind-error" hidden></p>
+      <p class="note" data-i18n-html="windNote">Measured at the Lagrange point L1, about 1.5 million km towards the Sun; the lines show the last 6 hours. At the current speed the solar wind reaches Earth in about <span id="wind-eta">–</span> minutes. A southward (negative) Bz lets solar wind energy into the magnetosphere: Bz below about −10 nT for several hours typically drives an intense storm.</p>
     </section>
 
     <section class="card" aria-labelledby="chart-title">
@@ -67,7 +100,12 @@
         <canvas id="kp-chart" role="img" aria-label="Bar chart of Kp values"></canvas>
         <p class="chart-error" id="chart-error" hidden></p>
       </div>
-      <p class="note" data-i18n="chartNote">Three-hour intervals, times in UTC. Bars above the dashed line reach storm level (Kp 5− or higher, NOAA G1).</p>
+      <div class="legend">
+        <span class="key key-kp" data-i18n="legendKp">Kp (GFZ)</span>
+        <button type="button" class="key key-forecast" data-series="forecast" aria-pressed="true" data-i18n="legendForecast">Forecast (NOAA)</button>
+        <button type="button" class="key key-hp30" data-series="hp30" aria-pressed="true" data-i18n="legendHp30">Hp30, 30-minute index (GFZ)</button>
+      </div>
+      <p class="note" data-i18n="chartNote">Times in UTC. Bars above the dashed line reach storm level (Kp 5− or higher, NOAA G1). Hatched bars to the right of “now” are NOAA's forecast.</p>
     </section>
 
     <section class="card" aria-labelledby="scale-title">
@@ -86,17 +124,34 @@
       <p class="note" data-i18n="scaleNote">¹ Typical equatorward extent in geomagnetic latitude, from the NOAA Space Weather Scales. In Central Europe, geomagnetic latitude is a few degrees lower than geographic latitude. The Germany column is a rough guide: Kp is a global three-hour index, and darkness, clear skies and local substorm activity matter just as much.</p>
     </section>
 
+    <section class="card" aria-labelledby="sat-title">
+      <h2 id="sat-title" data-i18n="satTitle">What geomagnetic storms mean for spacecraft</h2>
+      <table class="scale">
+        <thead>
+          <tr>
+            <th scope="col" data-i18n="thLevel">Level</th>
+            <th scope="col" data-i18n="thSpacecraft">Spacecraft operations</th>
+            <th scope="col" data-i18n="thNavigation">Navigation and radio</th>
+          </tr>
+        </thead>
+        <tbody id="sat-body"></tbody>
+      </table>
+      <p class="callout" data-i18n-html="satExample"><strong>Example:</strong> In February 2022 a minor (G1) geomagnetic storm raised atmospheric drag at about 210 km altitude by up to 50 percent. 38 of the 49 Starlink satellites launched on 3 February never reached their operational orbit and re-entered (<a href="https://doi.org/10.1029/2022SW003193">Fang et al., 2022</a>).</p>
+      <p class="note" data-i18n="satNote">Effects as described in the NOAA Space Weather Scales. Higher drag matters most for satellites in low Earth orbit, while surface charging mainly affects spacecraft in higher orbits such as geostationary.</p>
+    </section>
+
     <div class="info-grid">
       <section class="card prose" aria-labelledby="about-title">
         <h2 id="about-title" data-i18n="aboutTitle">What is the Kp index?</h2>
         <p data-i18n="aboutP1">The Kp index is the standard measure of global geomagnetic activity. For every three-hour interval (00–03 UTC, 03–06 UTC, …) it condenses the disturbance of Earth's magnetic field measured at 13 observatories around the globe into one number on a quasi-logarithmic scale from 0 (quiet) to 9 (extreme storm). Values come in thirds: 5− = 4.67, 5o = 5.00, 5+ = 5.33.</p>
         <p data-i18n="aboutP2">From Kp 5 onwards NOAA speaks of a geomagnetic storm (G1–G5). The stronger the storm, the further the auroral oval expands from the polar regions towards the equator, which makes Kp a widely used indicator for aurora chances at mid-latitudes. The name comes from the German “planetarische Kennziffer” (planetary index).</p>
+        <p data-i18n="aboutP3">Hp30 is GFZ's half-hourly counterpart of Kp: derived in a similar way, but every 30 minutes and without the upper limit of 9. It therefore shows short bursts of activity and the peaks of extreme storms that the three-hour Kp smooths out.</p>
       </section>
 
       <section class="card prose" aria-labelledby="data-title">
         <h2 id="data-title" data-i18n="dataTitle">Data sources</h2>
-        <p data-i18n-html="dataP1">Kp values come from the <a href="https://kp.gfz.de/en/">Kp service of GFZ Potsdam</a>, which produces the official index. GFZ publishes preliminary values in near real time and replaces them with definitive values later.</p>
-        <p data-i18n-html="dataP2">If GFZ has not published an interval yet, the monitor falls back to the <a href="https://www.swpc.noaa.gov/products/planetary-k-index">estimated planetary Kp</a> from NOAA's Space Weather Prediction Center (SWPC). Hover over or tap a bar to see where its value comes from.</p>
+        <p data-i18n-html="dataP1">Kp and Hp30 come from the <a href="https://kp.gfz.de/en/">GFZ Potsdam</a>, which produces the official Kp index. GFZ publishes preliminary values in near real time and replaces them with definitive values later.</p>
+        <p data-i18n-html="dataP2">If GFZ has not published an interval yet, the monitor falls back to the <a href="https://www.swpc.noaa.gov/products/planetary-k-index">estimated planetary Kp</a> from NOAA's Space Weather Prediction Center (SWPC). The Kp forecast and the real-time solar wind also come from SWPC. Hover over or tap a bar to see where its value comes from.</p>
         <p data-i18n-html="dataP3">The server caches source data for a few minutes, and this page refreshes every three minutes. The JSON API behind it is documented at <a href="/docs">/docs</a>.</p>
       </section>
     </div>
@@ -105,7 +160,7 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p data-i18n-html="footerData">Kp data: <a href="https://kp.gfz.de/en/">GFZ German Research Centre for Geosciences</a> (<a href="https://doi.org/10.5880/Kp.0001">Matzka et al., 2021</a>), licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Fallback estimates: <a href="https://www.swpc.noaa.gov/">NOAA SWPC</a>.</p>
+      <p data-i18n-html="footerData">Kp and Hp30: <a href="https://kp.gfz.de/en/">GFZ German Research Centre for Geosciences</a> (<a href="https://doi.org/10.5880/Kp.0001">Matzka et al., 2021</a>; <a href="https://doi.org/10.22541/essoar.171838396.68563140/v1">Yamazaki et al., 2024</a>), licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Estimated Kp, forecast and solar wind: <a href="https://www.swpc.noaa.gov/">NOAA SWPC</a>.</p>
       <p data-i18n-html="footerProject">Aurora hints are rough guides, not a forecast. Open source (MIT) on <a href="https://github.com/Erik4444/KP-Index">GitHub</a>.</p>
     </div>
   </footer>
