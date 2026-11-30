@@ -275,7 +275,22 @@ a:hover { color: var(--accent); }
   aspect-ratio: 1;
   max-width: 600px;
 }
-.oval-map canvas { display: block; width: 100%; height: 100%; }
+.oval-map canvas { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: manipulation; }
+.map-views { margin-top: 1rem; }
+
+.map-tip {
+  position: absolute;
+  z-index: 2;
+  padding: 0.5rem 0.7rem;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--text-muted);
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  pointer-events: none;
+}
+.map-tip strong { font-family: var(--font-mono); font-weight: 400; color: var(--text); }
 
 .oval-text h2 { margin-bottom: 1rem; }
 .oval-lead { max-width: 46ch; font-size: 18px; color: var(--text-muted); }
