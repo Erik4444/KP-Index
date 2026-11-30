@@ -796,7 +796,13 @@ function formatHours(hours) {
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
-// Tooltip: the nearest Swarm point within reach, otherwise the model value under the pointer
+// Side of the pointer the tooltip sits on; it only changes once the pointer is
+// clearly past the middle of the map, so the tooltip does not jump back and forth
+const tipSide = { left: false, above: false };
+const TIP_OFFSET = 14;
+const TIP_HYSTERESIS = 24;
+
+// Tooltip: position, model value and day/night under the pointer, plus the nearest Swarm point
 function showMapTip(event) {
   const geo = mapGeometry;
   const tip = $('map-tip');
@@ -811,7 +817,13 @@ function showMapTip(event) {
 
   const [lon, lat] = geo.invert(x, y);
   const percent = new Intl.NumberFormat(T.locale, { style: 'percent', maximumFractionDigits: 0 });
-  const lines = [];
+  const cell = `${((Math.round(lon) % 360) + 360) % 360},${Math.round(lat)}`;
+  const elevation = sunElevation(Date.parse(oval.forecast_for), lat, lon);
+  const lines = [
+    `<strong>${formatPosition(lat, lon)}</strong>`,
+    T.tipAurora(percent.format((ovalLookup.get(cell) ?? 0) / 100)),
+    elevation < DARK_SUN_ELEVATION ? T.tipDark : elevation < 0 ? T.tipTwilight : T.tipDay,
+  ];
   const near = (swarm?.points ?? [])
     .map(p => ({ p, distance: Math.hypot(...geo.project(p.lon, p.lat).map((v, i) => v - [x, y][i])) }))
     .filter(n => n.distance <= 8)
@@ -821,22 +833,25 @@ function showMapTip(event) {
     lines.push(`<strong>Swarm ${p.satellite}</strong> · ${fmt.dateTime.format(new Date(p.timestamp))} UTC`);
     lines.push(T.tipSwarm(fmt.tenth.format(p.qd_lat), formatHours(p.mlt)));
   }
-  const cell = `${((Math.round(lon) % 360) + 360) % 360},${Math.round(lat)}`;
-  lines.push(`<strong>${formatPosition(lat, lon)}</strong>`);
-  lines.push(T.tipAurora(percent.format((ovalLookup.get(cell) ?? 0) / 100)));
-  const elevation = sunElevation(Date.parse(oval.forecast_for), lat, lon);
-  lines.push(elevation < DARK_SUN_ELEVATION ? T.tipDark : elevation < 0 ? T.tipTwilight : T.tipDay);
   // Only our own strings and numbers go in here
   tip.innerHTML = lines.join('<br>');
   tip.hidden = false;
 
-  // Next to the pointer, flipped near the edges
-  let left = x + 14;
-  let top = y + 14;
-  if (left + tip.offsetWidth > box.width) left = x - tip.offsetWidth - 14;
-  if (top + tip.offsetHeight > box.height) top = y - tip.offsetHeight - 14;
-  tip.style.left = `${Math.max(0, left)}px`;
-  tip.style.top = `${Math.max(0, top)}px`;
+  const { width, height } = box;
+  if (x > width / 2 + TIP_HYSTERESIS) tipSide.left = true;
+  else if (x < width / 2 - TIP_HYSTERESIS) tipSide.left = false;
+  if (y > height / 2 + TIP_HYSTERESIS) tipSide.above = true;
+  else if (y < height / 2 - TIP_HYSTERESIS) tipSide.above = false;
+
+  // Anchored at the corner facing the pointer, so longer content grows away from
+  // it. A finger would cover it, so for touch it becomes a strip on the far side.
+  const touch = event.pointerType !== 'mouse';
+  Object.assign(tip.style, {
+    left: touch ? '8px' : tipSide.left ? '' : `${x + TIP_OFFSET}px`,
+    right: touch ? '8px' : tipSide.left ? `${width - x + TIP_OFFSET}px` : '',
+    top: touch ? (tipSide.above ? '8px' : '') : tipSide.above ? '' : `${y + TIP_OFFSET}px`,
+    bottom: touch ? (tipSide.above ? '' : '8px') : tipSide.above ? `${height - y + TIP_OFFSET}px` : '',
+  });
 }
 
 function renderOvalText() {

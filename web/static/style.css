@@ -284,7 +284,7 @@ a:hover { color: var(--accent); }
   padding: 0.5rem 0.7rem;
   font-size: 13px;
   line-height: 1.5;
-  white-space: nowrap;
+  max-width: 19rem;
   color: var(--text-muted);
   background: var(--bg-card);
   border: 1px solid var(--border-strong);
