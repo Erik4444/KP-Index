@@ -6,11 +6,13 @@ from kp.client import (
     merge_flux,
     merge_readings,
     parse_27day_outlook,
+    parse_gfz_kp,
     parse_noaa,
     parse_noaa_forecast,
     parse_ovation,
     parse_swarm_boundaries,
 )
+from kp.cache import TTLCache
 from kp.models import KpReading, KpResponse, kp_class, kp_to_color, kp_to_g_scale, kp_to_thirds
 
 T0 = datetime(2026, 11, 30, 12, tzinfo=timezone.utc)
@@ -183,3 +185,17 @@ class SolarFluxTest(unittest.TestCase):
         ]
         daily = merge_flux(gfz, noaa)
         self.assertEqual({str(d): v for d, v in daily.items()}, {"2026-11-28": 100.6, "2026-11-29": 102.0})
+
+
+class ArchiveTest(unittest.TestCase):
+    def test_gfz_kp_skips_missing_values(self):
+        data = {"datetime": ["1989-03-13T21:00:00Z", "1989-03-14T00:00:00Z", "bad"], "Kp": [9.0, -1, 5.0], "status": ["def"] * 3}
+        readings = parse_gfz_kp(data)
+        self.assertEqual([(r.kp, r.status) for r in readings], [(9.0, "def")])
+
+    def test_cache_drops_the_entry_expiring_first(self):
+        cache = TTLCache(ttl_seconds=60, max_items=2)
+        for key in ("a", "b", "c"):
+            cache.set(key, key)
+        self.assertIsNone(cache.get("a"))
+        self.assertEqual((cache.get("b"), cache.get("c")), ("b", "c"))

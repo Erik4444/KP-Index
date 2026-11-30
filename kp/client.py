@@ -7,7 +7,7 @@ from statistics import fmean
 
 import httpx
 
-from .cache import flux_cache, forecast_cache, gfz_cache, noaa_cache, ovation_cache, solar_wind_cache, swarm_cache
+from .cache import archive_cache, flux_cache, forecast_cache, gfz_cache, noaa_cache, ovation_cache, solar_wind_cache, swarm_cache
 from .models import (
     AuroraOval,
     FluxOutlookDay,
@@ -57,7 +57,11 @@ def _parse_time(value: str) -> datetime:
 async def _fetch_gfz_index(index: str, days_back: int) -> dict:
     """Raw JSON of one GFZ index (Kp, Hp30, …) for the last `days_back` days."""
     end = datetime.now(timezone.utc)
-    start = end - timedelta(days=days_back)
+    return await _fetch_gfz_range(index, end - timedelta(days=days_back), end)
+
+
+async def _fetch_gfz_range(index: str, start: datetime, end: datetime) -> dict:
+    """Raw JSON of one GFZ index between `start` and `end` (both included)."""
     params = {
         "start": start.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "end": end.strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -77,6 +81,13 @@ async def fetch_gfz(days_back: int = 7) -> KpResponse:
         return cached
 
     data = await _fetch_gfz_index("Kp", days_back)
+    result = KpResponse(readings=parse_gfz_kp(data), fetched_at=datetime.now(timezone.utc))
+    gfz_cache.set(cache_key, result)
+    return result
+
+
+def parse_gfz_kp(data: dict) -> list[KpReading]:
+    """Kp readings from GFZ's JSON, skipping missing (negative) and malformed values."""
     statuses = data.get("status") or [None] * len(data["datetime"])
     readings: list[KpReading] = []
     for ts, kp_val, status in zip(data["datetime"], data["Kp"], statuses):
@@ -85,13 +96,22 @@ async def fetch_gfz(days_back: int = 7) -> KpResponse:
             timestamp = _parse_time(ts)
         except (ValueError, TypeError, AttributeError):
             continue
-        if kp < 0:
-            continue
-        readings.append(KpReading(timestamp=timestamp, kp=kp, source="gfz", status=status))
+        if kp >= 0:
+            readings.append(KpReading(timestamp=timestamp, kp=kp, source="gfz", status=status))
+    return readings
 
-    result = KpResponse(readings=readings, fetched_at=datetime.now(timezone.utc))
-    gfz_cache.set(cache_key, result)
-    return result
+
+def parse_gfz_values(data: dict, index: str) -> list[IndexValue]:
+    """Values of another GFZ index (Hp30, …), skipping missing and malformed ones."""
+    values: list[IndexValue] = []
+    for ts, value in zip(data.get("datetime", []), data.get(index, [])):
+        try:
+            item = IndexValue(timestamp=_parse_time(ts), value=float(value))
+        except (ValueError, TypeError, AttributeError):
+            continue
+        if item.value >= 0:
+            values.append(item)
+    return values
 
 
 def parse_noaa(raw: list) -> list[KpReading]:
@@ -183,16 +203,7 @@ async def fetch_hp30(days_back: int = 7) -> IndexSeries:
         return cached
 
     data = await _fetch_gfz_index("Hp30", days_back)
-    values: list[IndexValue] = []
-    for ts, value in zip(data["datetime"], data["Hp30"]):
-        try:
-            item = IndexValue(timestamp=_parse_time(ts), value=float(value))
-        except (ValueError, TypeError, AttributeError):
-            continue
-        if item.value >= 0:
-            values.append(item)
-
-    result = IndexSeries(values=values, fetched_at=datetime.now(timezone.utc))
+    result = IndexSeries(values=parse_gfz_values(data, "Hp30"), fetched_at=datetime.now(timezone.utc))
     gfz_cache.set(cache_key, result)
     return result
 
@@ -500,4 +511,30 @@ async def fetch_solar_flux() -> SolarFlux:
         fetched_at=datetime.now(timezone.utc),
     )
     flux_cache.set("flux", result)
+    return result
+
+
+async def fetch_archive(start: date, days: int) -> tuple[KpResponse, IndexSeries]:
+    """Kp and Hp30 from GFZ for `days` days from `start`. Hp30 exists only since 1985."""
+    cache_key = f"archive_{start}_{days}"
+    cached = archive_cache.get(cache_key)
+    if cached:
+        return cached
+
+    begin = datetime(start.year, start.month, start.day, tzinfo=timezone.utc)
+    end = min(begin + timedelta(days=days), datetime.now(timezone.utc)) - timedelta(seconds=1)
+    kp, hp30 = await asyncio.gather(
+        _fetch_gfz_range("Kp", begin, end), _fetch_gfz_range("Hp30", begin, end), return_exceptions=True,
+    )
+    if isinstance(kp, Exception):
+        raise kp
+    if isinstance(hp30, Exception):
+        log.warning("GFZ Hp30 archive unavailable: %s", hp30)
+
+    now = datetime.now(timezone.utc)
+    result = (
+        KpResponse(readings=parse_gfz_kp(kp), fetched_at=now),
+        IndexSeries(values=[] if isinstance(hp30, Exception) else parse_gfz_values(hp30, "Hp30"), fetched_at=now),
+    )
+    archive_cache.set(cache_key, result)
     return result

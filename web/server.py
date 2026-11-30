@@ -1,15 +1,16 @@
 import asyncio
 import logging
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from kp.client import (
+    fetch_archive,
     fetch_hp30,
     fetch_merged,
     fetch_noaa_forecast,
@@ -31,6 +32,7 @@ log = logging.getLogger("kp.server")
 
 STATIC_DIR = Path(__file__).parent / "static"
 KP_INTERVAL = timedelta(hours=3)
+ARCHIVE_START = date(1932, 1, 1)  # first day of the Kp series
 
 
 @asynccontextmanager
@@ -76,6 +78,19 @@ async def revalidate_page_and_assets(request: Request, call_next):
 # --- API routes (must be defined BEFORE the static file mount) ---
 
 
+def _kp_rows(readings) -> list[dict]:
+    return [
+        {
+            "timestamp": r.timestamp.isoformat(),
+            "kp": r.kp,
+            "source": r.source,
+            "status": r.status,
+            "color": kp_to_color(r.kp),
+        }
+        for r in readings
+    ]
+
+
 @app.get("/api/kp/current")
 async def get_current():
     """Most recent Kp value with activity level, NOAA G-scale and an aurora hint for Germany."""
@@ -105,18 +120,25 @@ async def get_history(days: int = 7):
     days = min(max(days, 1), 30)
     data = await _load(fetch_merged, days)
     return {
-        "readings": [
-            {
-                "timestamp": r.timestamp.isoformat(),
-                "kp": r.kp,
-                "source": r.source,
-                "status": r.status,
-                "color": kp_to_color(r.kp),
-            }
-            for r in data.readings
-        ],
+        "readings": _kp_rows(data.readings),
         "fetched_at": data.fetched_at.isoformat(),
         "count": len(data.readings),
+    }
+
+
+@app.get("/api/kp/archive")
+async def get_archive(
+    start: date = Query(description="First day, YYYY-MM-DD, from 1932-01-01"),
+    days: int = Query(4, ge=1, le=14),
+):
+    """Kp and Hp30 from GFZ for `days` days from `start`, e.g. for past storms (Hp30 only since 1985)."""
+    if not ARCHIVE_START <= start <= datetime.now(timezone.utc).date():
+        raise HTTPException(status_code=422, detail=f"start must lie between {ARCHIVE_START} and today")
+    kp, hp30 = await _load(fetch_archive, start, days)
+    return {
+        "readings": _kp_rows(kp.readings),
+        "hp30": [{"timestamp": v.timestamp.isoformat(), "hp30": v.value} for v in hp30.values],
+        "fetched_at": kp.fetched_at.isoformat(),
     }
 
 

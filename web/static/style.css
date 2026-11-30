@@ -531,6 +531,47 @@ button.key[aria-pressed="true"] {
 }
 .is-current .now { display: inline-block; }
 
+.archive {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.archive-date { display: inline-flex; align-items: center; gap: 0.6rem; }
+.archive-date input {
+  padding: 0.3rem 0.5rem;
+  font: 14px var(--font-mono);
+  color: var(--text);
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: 0;
+}
+.archive-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem 1rem;
+  margin-bottom: 1.25rem;
+  padding: 0.8rem 1rem;
+  font-size: 15px;
+  background: var(--bg-raised);
+}
+.archive-caption[hidden] { display: none; }
+.link-button {
+  padding: 0;
+  font: inherit;
+  color: var(--accent);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
 .callout {
   max-width: 820px;
   margin-top: 1.75rem;
