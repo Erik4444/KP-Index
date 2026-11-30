@@ -96,14 +96,14 @@ _STORM_LABELS = {
 }
 
 _AURORA_TEXT = {
-    "quiet": "No aurora expected in Germany",
-    "unsettled": "No aurora expected in Germany",
-    "active": "Aurora at high latitudes only, not in Germany",
-    "minor": "Aurora possible low on the northern horizon at the coast",
-    "moderate": "Aurora possible in northern Germany",
-    "strong": "Aurora possible in northern and central Germany",
-    "severe": "Aurora possible across most of Germany",
-    "extreme": "Aurora likely across all of Germany",
+    "quiet": "No aurora expected outside the polar regions",
+    "unsettled": "No aurora expected outside the polar regions",
+    "active": "Aurora in northern Scandinavia and Iceland",
+    "minor": "Aurora possible in Scandinavia and Scotland",
+    "moderate": "Aurora possible as far as the North Sea and Baltic coasts",
+    "strong": "Aurora possible across northern Central Europe",
+    "severe": "Aurora possible across most of Central Europe",
+    "extreme": "Aurora likely across Central Europe, possibly in southern Europe",
 }
 
 
@@ -143,5 +143,5 @@ def kp_to_storm_label(kp: float) -> str:
 
 
 def kp_to_aurora_text(kp: float) -> str:
-    """Rough aurora visibility hint for Germany."""
+    """Rough aurora visibility hint for Europe."""
     return _AURORA_TEXT[kp_to_color(kp)]

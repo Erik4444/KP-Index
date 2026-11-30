@@ -93,7 +93,7 @@ def _kp_rows(readings) -> list[dict]:
 
 @app.get("/api/kp/current")
 async def get_current():
-    """Most recent Kp value with activity level, NOAA G-scale and an aurora hint for Germany."""
+    """Most recent Kp value with activity level, NOAA G-scale and an aurora hint for Europe."""
     data = await _load(fetch_merged, 2)
     if not data.readings:
         raise HTTPException(status_code=404, detail="No data available")

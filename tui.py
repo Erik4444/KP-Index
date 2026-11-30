@@ -203,7 +203,7 @@ class KpMonitorApp(App):
     """Kp index monitor, terminal UI."""
 
     TITLE = "Kp Index Monitor"
-    SUB_TITLE = "Aurora Watch · Germany"
+    SUB_TITLE = "Aurora Watch · Europe"
     CSS = CSS
 
     BINDINGS = [
@@ -247,7 +247,7 @@ class KpMonitorApp(App):
 
     def on_mount(self) -> None:
         table = self.query_one("#kp-table", DataTable)
-        table.add_columns("Interval start (local)", "Kp", "Level", "Aurora in Germany")
+        table.add_columns("Interval start (local)", "Kp", "Level", "Aurora in Europe")
 
         self.run_worker(self._refresh_data(), exclusive=True, name="initial_load")
         self.set_interval(1, self._tick_countdown)

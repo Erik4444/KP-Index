@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Aurora Watch – Kp index monitor</title>
-  <meta name="description" content="Live geomagnetic Kp index from GFZ Potsdam with aurora visibility hints for Germany. Open-source dashboard built with FastAPI and Chart.js.">
+  <meta name="description" content="Live geomagnetic Kp index from GFZ Potsdam with aurora visibility hints for Europe. Open-source dashboard built with FastAPI and Chart.js.">
   <meta name="theme-color" content="#f4f3ec">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Aurora Watch – Kp index monitor">
-  <meta property="og:description" content="Live geomagnetic Kp index, auroral oval and solar wind, with edges of the oval measured by ESA's Swarm satellites and aurora hints for Germany.">
+  <meta property="og:description" content="Live geomagnetic Kp index, auroral oval and solar wind, with edges of the oval measured by ESA's Swarm satellites and aurora hints for Europe.">
   <meta property="og:url" content="https://kp.eviere.de/">
   <meta property="og:image" content="https://kp.eviere.de/static/og.png">
   <meta property="og:image:width" content="1200">
@@ -28,7 +28,7 @@
         </svg>
         <div>
           <h1 class="brand-name">Aurora Watch</h1>
-          <p class="brand-tagline" data-i18n="tagline">Kp index monitor · Germany</p>
+          <p class="brand-tagline" data-i18n="tagline">Kp index monitor · Europe</p>
         </div>
       </div>
       <nav class="lang-switch" aria-label="Language" data-i18n-aria="languageLabel">
@@ -80,7 +80,7 @@
             <div><dt data-i18n="ovalValid">Valid for</dt><dd id="oval-valid">–</dd></div>
             <div><dt data-i18n="ovalBased">Solar wind from</dt><dd id="oval-based">–</dd></div>
             <div><dt data-i18n="ovalPeak">Highest probability</dt><dd id="oval-peak">–</dd></div>
-            <div><dt data-i18n="ovalGermany">Over central Germany</dt><dd id="oval-germany">–</dd></div>
+            <div><dt data-i18n="ovalCentre">Over Central Europe (51° N, 10° E)</dt><dd id="oval-centre">–</dd></div>
             <div><dt data-i18n="ovalSwarm">Measured by Swarm (ESA)</dt><dd id="oval-swarm">–</dd></div>
           </dl>
           <div class="oval-legend" aria-hidden="true">
@@ -148,7 +148,7 @@
         <span class="key key-quiet" data-i18n="legendQuiet">Quiet (Kp 0–3)</span>
         <span class="key key-active" data-i18n="legendActive">Active (Kp 4)</span>
         <span class="key key-storm" data-i18n="legendStorm">Storm (from Kp 5−)</span>
-        <span class="key key-night" data-i18n="legendNight">Dark in central Germany</span>
+        <span class="key key-night" data-i18n="legendNight">Dark in Central Europe</span>
         <div class="legend-toggles">
           <button type="button" class="key key-forecast" data-series="forecast" aria-pressed="true" data-i18n="legendForecast">Forecast (NOAA)</button>
           <button type="button" class="key key-hp30" data-series="hp30" aria-pressed="false" data-i18n="legendHp30">Hp30 (30 min)</button>
@@ -165,7 +165,7 @@
         </div>
         <label class="archive-date"><span data-i18n="archiveDate">or any date since 1932</span> <input type="date" id="archive-date" min="1932-01-01"></label>
       </div>
-      <p class="note" data-i18n="chartNote">Times in UTC. Each bar is one three-hour interval; bars above the dashed line reach storm level. Hatched bars to the right of “now” are NOAA's forecast. Grey background: the Sun is more than 12° below the horizon in the middle of Germany, dark enough for aurora.</p>
+      <p class="note" data-i18n="chartNote">Times in UTC. Each bar is one three-hour interval; bars above the dashed line reach storm level. Hatched bars to the right of “now” are NOAA's forecast. Grey background: the Sun is more than 12° below the horizon in Central Europe (51° N, 10° E), dark enough for aurora.</p>
     </section>
 
     <section class="section" aria-labelledby="flux-title">
@@ -203,7 +203,7 @@
         <thead>
           <tr>
             <th scope="col" data-i18n="thLevel">Level</th>
-            <th scope="col" data-i18n="thAurora">Aurora in Germany¹</th>
+            <th scope="col" data-i18n="thAurora">Aurora in Europe¹</th>
             <th scope="col" data-i18n="thSpacecraft">Spacecraft operations</th>
             <th scope="col" data-i18n="thNavigation">Navigation and radio</th>
           </tr>
@@ -211,7 +211,7 @@
         <tbody id="levels-body"></tbody>
       </table>
       <p class="callout" data-i18n-html="satExample"><strong>Example:</strong> In February 2022 a minor (G1) geomagnetic storm raised atmospheric drag at about 210 km altitude by up to 50 percent. 38 of the 49 Starlink satellites launched on 3 February never reached their operational orbit and re-entered (<a href="https://doi.org/10.1029/2022SW003193">Fang et al., 2022</a>).</p>
-      <p class="note" data-i18n="levelsNote">¹ A rough guide for Germany (47–55° N); in small type, how far towards the equator the auroral oval typically reaches in geomagnetic latitude, after the NOAA Space Weather Scales. In Central Europe geomagnetic latitude is a few degrees lower than geographic latitude, and darkness, clear skies and local substorms matter as much as Kp. Below storm level (Kp 0–4) the aurora stays in the auroral zone. The effects on spacecraft and radio also follow the NOAA scales: higher drag matters most in low Earth orbit, surface charging mainly in higher orbits such as geostationary.</p>
+      <p class="note" data-i18n="levelsNote">¹ A rough guide for Europe; in small type, how far towards the equator the auroral oval typically reaches in geomagnetic latitude, after the NOAA Space Weather Scales. In Europe geomagnetic latitude is a few degrees lower than geographic latitude, and darkness, clear skies and local substorms matter as much as Kp. Below storm level (Kp 0–4) the aurora stays in the auroral zone. The effects on spacecraft and radio also follow the NOAA scales: higher drag matters most in low Earth orbit, surface charging mainly in higher orbits such as geostationary.</p>
     </section>
 
     <div class="section info-grid">
