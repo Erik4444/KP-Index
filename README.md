@@ -46,7 +46,7 @@ Swarm data provided by the European Space Agency (ESA), © ESA, used under ESA's
 
 ## The Kp scale
 
-Kp condenses the disturbance of Earth's magnetic field, measured at 13 observatories around the globe, into one number per three-hour interval on a quasi-logarithmic scale from 0 to 9. Values come in thirds (5− = 4.67, 5o = 5.00, 5+ = 5.33), and all three count as Kp 5.
+Kp condenses the disturbance of Earth's magnetic field, measured at 13 observatories around the globe, into one number per three-hour interval on a quasi-logarithmic scale from 0 to 9. Values come in thirds (5− = 4.67, 5o = 5.00, 5+ = 5.33), and all three count as Kp 5. The scale has 28 steps, from 0o and 0+ to 9− and 9o.
 
 | Kp | NOAA storm level | Aurora seen down to¹ | In Germany (47–55° N) |
 |---|---|---|---|
