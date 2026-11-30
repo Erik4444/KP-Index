@@ -1,31 +1,98 @@
-/* ─── Tokens ──────────────────────────────────────────────────────── */
+/* ─── Palette ─────────────────────────────────────────────────────── */
+/* Every colour of the page and the chart comes from these tokens (app.js
+   reads them too). A palette only sets tokens; ?palette=pastel or
+   ?palette=pastel-light previews the alternatives below. Tones must stay
+   six-digit hex, because the chart adds transparency to them. */
 :root {
   color-scheme: dark;
 
+  /* Surfaces */
   --bg:            #070a12;
   --bg-card:       #0d1525;
   --bg-raised:     #121e33;
   --bg-hover:      #172540;
   --border:        #1c2d48;
   --border-strong: #2a4060;
+  --header-bg:     rgb(13 21 37 / 0.6);
+  --glow:          rgb(74 143 212 / 0.1);
 
+  /* Text and accent */
   --text:       #ddeeff;
   --text-muted: #9db4cf;
   --text-faint: #7d97b6;
   --accent:     #6aa8ec;
+  --on-accent:  #06101f;  /* text on accent fills */
+  --on-tone:    #06101f;  /* text on activity-tone fills */
 
-  /* Kp levels (app.js reads these for the chart). Three colours like NOAA's
-     own Kp plot: below storm level, active, storm; the bar height already
-     tells the exact value. */
-  --c-quiet:     #4cae84;
-  --c-unsettled: #4cae84;
-  --c-active:    #e0b13a;
-  --c-minor:     #ef6b55;
-  --c-moderate:  #ef6b55;
-  --c-strong:    #ef6b55;
-  --c-severe:    #ef6b55;
-  --c-extreme:   #ef6b55;
+  /* Activity tones, like NOAA's own Kp plot: below storm level, active,
+     storm. The bar height already tells the exact value. */
+  --tone-calm:   #4cae84;
+  --tone-active: #e0b13a;
+  --tone-storm:  #ef6b55;
   --hp30:        #a9b8cf;
+}
+
+/* Pastel tones on the dark background */
+:root[data-palette="pastel"] {
+  --bg:            #0c1120;
+  --bg-card:       #131b2e;
+  --bg-raised:     #19233a;
+  --bg-hover:      #1f2b46;
+  --border:        #26324d;
+  --border-strong: #35446a;
+  --header-bg:     rgb(19 27 46 / 0.6);
+  --glow:          rgb(201 191 245 / 0.08);
+
+  --text:       #eef2fb;
+  --text-muted: #c0cbe0;
+  --text-faint: #97a4bf;
+  --accent:     #a8c8f8;
+  --on-accent:  #10182b;
+  --on-tone:    #10182b;
+
+  --tone-calm:   #95d5b9;
+  --tone-active: #f4d58d;
+  --tone-storm:  #f5a99a;
+  --hp30:        #c9bff5;
+}
+
+/* Pastel tones on a light background */
+:root[data-palette="pastel-light"] {
+  color-scheme: light;
+
+  --bg:            #f6f5f1;
+  --bg-card:       #ffffff;
+  --bg-raised:     #f3f4f8;
+  --bg-hover:      #eaedf4;
+  --border:        #e3e6ee;
+  --border-strong: #cdd4e1;
+  --header-bg:     rgb(255 255 255 / 0.75);
+  --glow:          rgb(168 200 248 / 0.25);
+
+  --text:       #1f2937;
+  --text-muted: #475569;
+  --text-faint: #5b6b82;
+  --accent:     #3d6fd0;
+  --on-accent:  #ffffff;
+  --on-tone:    #1f2937;
+
+  /* A little deeper than classic pastels, or the bars vanish on white */
+  --tone-calm:   #7cc4a3;
+  --tone-active: #eec25f;
+  --tone-storm:  #ef9a85;
+  --hp30:        #7f8bc4;
+}
+
+:root {
+  /* Kp levels map onto the three tones (app.js reads --c-<level>) */
+  --c-quiet:     var(--tone-calm);
+  --c-unsettled: var(--tone-calm);
+  --c-active:    var(--tone-active);
+  --c-minor:     var(--tone-storm);
+  --c-moderate:  var(--tone-storm);
+  --c-strong:    var(--tone-storm);
+  --c-severe:    var(--tone-storm);
+  --c-extreme:   var(--tone-storm);
 
   --radius:    14px;
   --radius-sm: 8px;
@@ -57,7 +124,7 @@ body {
   line-height: 1.55;
   color: var(--text);
   background-color: var(--bg);
-  background-image: radial-gradient(ellipse 100% 45% at 50% -5%, rgba(74, 143, 212, 0.1) 0%, transparent 65%);
+  background-image: radial-gradient(ellipse 100% 45% at 50% -5%, var(--glow) 0%, transparent 65%);
   background-repeat: no-repeat;
   -webkit-font-smoothing: antialiased;
 }
@@ -86,7 +153,7 @@ a:hover { text-decoration-color: currentColor; }
 /* ─── Header ──────────────────────────────────────────────────────── */
 .site-header {
   border-bottom: 1px solid var(--border);
-  background: rgba(13, 21, 37, 0.6);
+  background: var(--header-bg);
   backdrop-filter: blur(12px);
 }
 
@@ -109,7 +176,7 @@ a:hover { text-decoration-color: currentColor; }
   width: 28px;
   height: 28px;
   color: var(--accent);
-  filter: drop-shadow(0 0 8px rgba(106, 168, 236, 0.55));
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 55%, transparent));
 }
 
 .brand-name {
@@ -291,7 +358,7 @@ main.container {
   border-color: var(--border-strong);
 }
 .range button[aria-pressed="true"] {
-  color: #06101f;
+  color: var(--on-accent);
   background: var(--accent);
   border-color: var(--accent);
 }
@@ -369,7 +436,7 @@ main.container {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #06101f;
+  color: var(--on-tone);
   background: var(--level);
 }
 .is-current .now { display: inline-block; }
@@ -480,8 +547,15 @@ button.key[aria-pressed="true"] {
   color: var(--text-muted);
 }
 
-.tile.is-elevated .tile-value { color: var(--c-active); }
-.tile.is-high .tile-value { color: var(--c-minor); }
+/* Tinted tile instead of coloured text, so it stays legible in every palette */
+.tile.is-elevated {
+  border-color: var(--c-active);
+  background: color-mix(in srgb, var(--c-active) 12%, var(--bg-raised));
+}
+.tile.is-high {
+  border-color: var(--c-minor);
+  background: color-mix(in srgb, var(--c-minor) 14%, var(--bg-raised));
+}
 
 .spark {
   width: 100%;

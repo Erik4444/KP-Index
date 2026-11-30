@@ -281,8 +281,11 @@ const STRINGS = {
 
 // ─── Setup ────────────────────────────────────────────────────────────────────
 
-const lang = new URLSearchParams(location.search).get('lang') === 'de' ? 'de' : 'en';
+const params = new URLSearchParams(location.search);
+const lang = params.get('lang') === 'de' ? 'de' : 'en';
 const T = STRINGS[lang];
+// ?palette=pastel or ?palette=pastel-light previews another colour palette from style.css
+if (params.has('palette')) document.documentElement.dataset.palette = params.get('palette');
 const $ = id => document.getElementById(id);
 const rootStyle = getComputedStyle(document.documentElement);
 const narrowScreen = matchMedia('(max-width: 640px)');
@@ -361,6 +364,10 @@ const peakOf = readings => readings.reduce((a, b) => (b.kp > a.kp ? b : a));
 function applyLanguage() {
   document.documentElement.lang = lang;
   document.querySelectorAll('.lang-switch a').forEach(a => {
+    // Keep other parameters such as ?palette= when switching the language
+    const target = new URLSearchParams(params);
+    target.set('lang', a.hreflang);
+    a.href = `?${target}`;
     if (a.hreflang === lang) a.setAttribute('aria-current', 'true');
     else a.removeAttribute('aria-current');
   });
