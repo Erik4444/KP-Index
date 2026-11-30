@@ -1,5 +1,7 @@
 # Aurora Watch – Kp index monitor
 
+[![Tests](https://github.com/Erik4444/KP-Index/actions/workflows/tests.yml/badge.svg)](https://github.com/Erik4444/KP-Index/actions/workflows/tests.yml)
+
 Live geomagnetic activity and what it means for aurora visibility in Germany and for spacecraft: the Kp and Hp30 indices, NOAA's Kp forecast and the solar wind upstream of Earth, as a web dashboard and a terminal UI.
 
 **Live:** [kp.eviere.de](https://kp.eviere.de) (English) · [kp.eviere.de/?lang=de](https://kp.eviere.de/?lang=de) (German)
@@ -72,7 +74,7 @@ flowchart LR
 ```
 
 - `kp/` is shared by both front-ends. `client.py` fetches the sources concurrently with httpx, caches them in memory (Kp, Hp30 and solar wind for 3–5 minutes, the forecast for 15) and merges GFZ and NOAA Kp. The solar wind files hold a day of 1-minute data from several spacecraft, so they are parsed off the event loop and reduced to 5-minute means of the active spacecraft. `models.py` maps Kp to activity levels, NOAA G-scale and labels; the thresholds live only there, and the web page receives the level with every value.
-- `web/server.py` serves the JSON API and the static dashboard: plain HTML, CSS and JavaScript with Chart.js, in English and German.
+- `web/server.py` serves the JSON API and the static dashboard: plain HTML, CSS and JavaScript with Chart.js, in English and German. Chart.js 4.6.2 is vendored in `web/static/vendor`, so the page loads nothing from third parties.
 - If one source fails, the other keeps the monitor running. If both fail, the API answers 503 and the page retries.
 
 ## Running it locally
