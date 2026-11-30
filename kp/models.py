@@ -1,12 +1,14 @@
 from datetime import datetime
+from math import floor
+
 from pydantic import BaseModel
 
 
 class KpReading(BaseModel):
-    timestamp: datetime
+    timestamp: datetime  # start of the 3-hour interval, UTC
     kp: float
-    source: str        # "gfz" or "noaa"
-    status: str | None = None  # "def", "prov", "real-time"
+    source: str  # "gfz" or "noaa"
+    status: str | None = None  # GFZ: "def" (definitive) or "pre" (preliminary); NOAA: "estimated"
 
 
 class KpResponse(BaseModel):
@@ -14,52 +16,70 @@ class KpResponse(BaseModel):
     fetched_at: datetime
 
 
+# Indexed by Kp class 0–9. The keys double as CSS classes in the web UI and the TUI.
+LEVEL_KEYS = (
+    "quiet", "quiet", "quiet", "unsettled", "active",
+    "minor", "moderate", "strong", "severe", "extreme",
+)
+
+_STORM_LABELS = {
+    "quiet": "Quiet",
+    "unsettled": "Unsettled",
+    "active": "Active",
+    "minor": "G1 minor storm",
+    "moderate": "G2 moderate storm",
+    "strong": "G3 strong storm",
+    "severe": "G4 severe storm",
+    "extreme": "G5 extreme storm",
+}
+
+_AURORA_TEXT = {
+    "quiet": "No aurora expected in Germany",
+    "unsettled": "No aurora expected in Germany",
+    "active": "Aurora at high latitudes only, not in Germany",
+    "minor": "Aurora possible low on the northern horizon at the coast",
+    "moderate": "Aurora possible in northern Germany",
+    "strong": "Aurora possible in northern and central Germany",
+    "severe": "Aurora possible across most of Germany",
+    "extreme": "Aurora likely across all of Germany",
+}
+
+
+def kp_class(kp: float) -> int:
+    """Kp class 0–9 as used by the NOAA G-scale.
+
+    Kp comes in thirds, and 5− (4.67), 5o (5.00) and 5+ (5.33) all belong to
+    class 5. NOAA counts 9− as G4 ("Kp = 8, including a 9-"), so only 9o is class 9.
+    """
+    if kp >= 9:
+        return 9
+    return max(0, min(floor(kp + 0.5), 8))
+
+
+def kp_to_thirds(kp: float) -> str:
+    """Kp in the usual thirds notation: 4.67 → "5−", 5.0 → "5", 5.33 → "5+"."""
+    thirds = round(kp * 3)
+    whole = (thirds + 1) // 3
+    suffix = {-1: "−", 0: "", 1: "+"}[thirds - 3 * whole]
+    return f"{whole}{suffix}"
+
+
+def kp_to_g_scale(kp: float) -> str | None:
+    """NOAA geomagnetic storm level ("G1" … "G5"), or None below storm level."""
+    level = kp_class(kp)
+    return f"G{level - 4}" if level >= 5 else None
+
+
 def kp_to_color(kp: float) -> str:
-    """Return a named color class for a KP value (used by both web CSS and TUI)."""
-    if kp < 3:
-        return "quiet"
-    if kp < 4:
-        return "unsettled"
-    if kp < 5:
-        return "active"
-    if kp < 6:
-        return "minor"
-    if kp < 7:
-        return "moderate"
-    if kp < 8:
-        return "strong"
-    if kp < 9:
-        return "severe"
-    return "extreme"
+    """Level key for a Kp value (used as color class by both web CSS and TUI)."""
+    return LEVEL_KEYS[kp_class(kp)]
 
 
 def kp_to_storm_label(kp: float) -> str:
-    """Short storm level label."""
-    if kp < 3:
-        return "Ruhig"
-    if kp < 4:
-        return "Unruhig"
-    if kp < 5:
-        return "Aktiv"
-    if kp < 6:
-        return "G1 Kleiner Sturm"
-    if kp < 7:
-        return "G2 Mäßiger Sturm"
-    if kp < 8:
-        return "G3 Starker Sturm"
-    if kp < 9:
-        return "G4 Schwerer Sturm"
-    return "G5 Extremer Sturm"
+    """Short activity / storm level label."""
+    return _STORM_LABELS[kp_to_color(kp)]
 
 
 def kp_to_aurora_text(kp: float) -> str:
-    """Human-readable aurora visibility hint for Germany."""
-    if kp < 5:
-        return "Kein Polarlicht in Deutschland sichtbar"
-    if kp < 6:
-        return "Sichtbar: Nordseeküste (~60°N)"
-    if kp < 7:
-        return "Sichtbar: Norddeutschland (~55°N)"
-    if kp < 8:
-        return "Sichtbar: Mitteldeutschland (~50°N)"
-    return "Sichtbar: Ganz Deutschland"
+    """Rough aurora visibility hint for Germany."""
+    return _AURORA_TEXT[kp_to_color(kp)]

@@ -1,5 +1,5 @@
 """
-KP-Index Monitor — Terminal UI
+Kp index monitor, terminal UI.
 Run with: python tui.py
 """
 
@@ -15,7 +15,13 @@ from textual.widgets import DataTable, Footer, Header, Label, RichLog, Static
 from textual_plotext import PlotextPlot
 
 from kp.client import fetch_merged
-from kp.models import KpReading, kp_to_aurora_text, kp_to_color, kp_to_storm_label
+from kp.models import (
+    KpReading,
+    kp_to_aurora_text,
+    kp_to_color,
+    kp_to_storm_label,
+    kp_to_thirds,
+)
 
 REFRESH_SECONDS = 180
 
@@ -185,21 +191,27 @@ def _set_kp_class(widget: Static, color: str) -> None:
     widget.add_class(f"kp-{color}")
 
 
+def _source_label(reading: KpReading) -> str:
+    if reading.source == "noaa":
+        return "NOAA SWPC (estimate)"
+    return {"def": "GFZ (definitive)", "pre": "GFZ (preliminary)"}.get(reading.status or "", "GFZ")
+
+
 # ─── App ──────────────────────────────────────────────────────────────────────
 
 class KpMonitorApp(App):
-    """Aurora / KP-Index Monitor — Terminal UI."""
+    """Kp index monitor, terminal UI."""
 
-    TITLE = "KP-Index Monitor"
-    SUB_TITLE = "Aurora Watch · Deutschland"
+    TITLE = "Kp Index Monitor"
+    SUB_TITLE = "Aurora Watch · Germany"
     CSS = CSS
 
     BINDINGS = [
-        Binding("r", "refresh", "Aktualisieren", show=True),
-        Binding("q", "quit", "Beenden", show=True),
-        Binding("1", "set_range_1", "24h", show=False),
-        Binding("3", "set_range_3", "3 Tage", show=False),
-        Binding("7", "set_range_7", "7 Tage", show=False),
+        Binding("r", "refresh", "Refresh", show=True),
+        Binding("q", "quit", "Quit", show=True),
+        Binding("1", "set_range_1", "24 h", show=False),
+        Binding("3", "set_range_3", "3 days", show=False),
+        Binding("7", "set_range_7", "7 days", show=False),
     ]
 
     days_back: reactive[int] = reactive(3)
@@ -209,9 +221,9 @@ class KpMonitorApp(App):
         yield Header(show_clock=True)
 
         with Horizontal(id="main-layout"):
-            # ── Left panel: current KP ──
+            # ── Left panel: current Kp ──
             with Vertical(id="left-panel"):
-                yield Label("KP-INDEX", id="kp-title")
+                yield Label("CURRENT KP", id="kp-title")
                 yield Static("—", id="kp-big")
                 yield Static("", id="kp-storm")
                 yield Static("", id="kp-aurora")
@@ -235,7 +247,7 @@ class KpMonitorApp(App):
 
     def on_mount(self) -> None:
         table = self.query_one("#kp-table", DataTable)
-        table.add_columns("Zeit (CET)", "KP", "Stufe", "Polarlicht-Sichtbarkeit")
+        table.add_columns("Interval start (local)", "Kp", "Level", "Aurora in Germany")
 
         self.run_worker(self._refresh_data(), exclusive=True, name="initial_load")
         self.set_interval(1, self._tick_countdown)
@@ -245,26 +257,24 @@ class KpMonitorApp(App):
     async def _refresh_data(self) -> None:
         log = self.query_one("#status-log", RichLog)
         now = datetime.now().strftime("%H:%M:%S")
-        log.write(f"[dim]{now}[/] Lade Daten... (letzten {self.days_back} Tage)")
+        log.write(f"[dim]{now}[/] Loading data … (last {self.days_back} days)")
 
         try:
             data = await fetch_merged(days_back=self.days_back)
         except Exception as exc:
-            log.write(f"[red]Fehler:[/] {exc}")
+            log.write(f"[red]Error:[/] {exc}")
             return
 
         if not data.readings:
-            log.write("[yellow]Keine Daten verfügbar.[/]")
+            log.write("[yellow]No data available.[/]")
             return
 
         self._update_left_panel(data.readings[-1])
         self._update_chart(data.readings)
         self._update_table(data.readings)
 
-        log.write(
-            f"[green]OK[/] {len(data.readings)} Messwerte geladen "
-            f"· Quelle: GFZ + NOAA"
-        )
+        sources = " + ".join(sorted({r.source.upper() for r in data.readings}))
+        log.write(f"[green]OK[/] {len(data.readings)} readings loaded · source: {sources}")
         self.countdown = REFRESH_SECONDS
 
     # ── UI Updates ────────────────────────────────────────────────────────────
@@ -274,7 +284,7 @@ class KpMonitorApp(App):
         color = kp_to_color(kp)
 
         big = self.query_one("#kp-big", Static)
-        big.update(f"{kp:.1f}")
+        big.update(f"{kp_to_thirds(kp)}  ({kp:.2f})")
         _set_kp_class(big, color)
 
         storm = self.query_one("#kp-storm", Static)
@@ -282,11 +292,11 @@ class KpMonitorApp(App):
         _set_kp_class(storm, color)
 
         self.query_one("#kp-aurora", Static).update(kp_to_aurora_text(kp))
-        self.query_one("#kp-source", Static).update(f"Quelle: {latest.source.upper()}")
+        self.query_one("#kp-source", Static).update(f"Source: {_source_label(latest)}")
 
         local_ts = latest.timestamp.astimezone()
         self.query_one("#kp-updated", Static).update(
-            local_ts.strftime("Stand: %d.%m.%Y %H:%M")
+            local_ts.strftime("Interval from %d %b, %H:%M")
         )
 
     def _update_chart(self, readings: list[KpReading]) -> None:
@@ -312,12 +322,13 @@ class KpMonitorApp(App):
         values = [r.kp for r in recent]
 
         plt.bar(times, values, orientation="vertical", width=0.85)
-        plt.title("KP-Index · Verlauf")
-        plt.ylabel("KP")
+        plt.title("Kp index · history (local time)")
+        plt.ylabel("Kp")
         plt.ylim(0, 9)
         plt.theme("dark")
-        plt.hline(5, "orange")   # G1 threshold
-        plt.hline(7, "red")      # G3 threshold
+        # Class boundaries: 5− (4.67) is already G1, 7− (6.67) already G3
+        plt.hline(4.5, "orange")
+        plt.hline(6.5, "red")
 
         plot_widget.refresh()
 
@@ -328,8 +339,8 @@ class KpMonitorApp(App):
         for r in reversed(readings[-14:]):
             local_ts = r.timestamp.astimezone()
             table.add_row(
-                local_ts.strftime("%d.%m.%Y %H:%M"),
-                f"{r.kp:.2f}",
+                local_ts.strftime("%d %b %Y, %H:%M"),
+                f"{kp_to_thirds(r.kp)} ({r.kp:.2f})",
                 kp_to_storm_label(r.kp),
                 kp_to_aurora_text(r.kp),
             )
@@ -340,7 +351,7 @@ class KpMonitorApp(App):
         self.countdown -= 1
         m = self.countdown // 60
         s = self.countdown % 60
-        label = f"[{m}:{s:02d}] Autom. Refresh" if m > 0 else f"[{s}s] Autom. Refresh"
+        label = f"Auto-refresh in {m}:{s:02d}" if m > 0 else f"Auto-refresh in {s}s"
         self.query_one("#kp-refresh", Static).update(label)
 
         if self.countdown <= 0:
