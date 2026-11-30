@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from math import floor
 
 from pydantic import BaseModel
@@ -54,6 +54,21 @@ class SwarmBoundary(BaseModel):
 class SwarmOval(BaseModel):
     points: list[SwarmBoundary]  # equatorward edges of the northern oval, oldest first
     data_until: dict[str, datetime]  # newest record per satellite
+    fetched_at: datetime
+
+
+class FluxOutlookDay(BaseModel):
+    day: date
+    f107: float  # solar radio flux at 10.7 cm in sfu
+    ap: int  # planetary A index
+    kp_max: int  # largest Kp expected that day
+
+
+class SolarFlux(BaseModel):
+    start: date  # day of values[0]
+    values: list[float | None]  # observed F10.7 per day in sfu, None where there is none
+    outlook_issued: datetime | None
+    outlook: list[FluxOutlookDay]  # NOAA's 27-day outlook
     fetched_at: datetime
 
 

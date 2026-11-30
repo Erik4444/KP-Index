@@ -14,6 +14,7 @@ from kp.client import (
     fetch_merged,
     fetch_noaa_forecast,
     fetch_ovation,
+    fetch_solar_flux,
     fetch_solar_wind,
     fetch_swarm_oval,
 )
@@ -36,7 +37,7 @@ KP_INTERVAL = timedelta(hours=3)
 async def lifespan(app: FastAPI):
     # Pre-warm the caches so the first page view is not cold; failures surface on request
     await asyncio.gather(
-        fetch_merged(days_back=7), fetch_noaa_forecast(), fetch_solar_wind(), fetch_ovation(),
+        fetch_merged(days_back=7), fetch_noaa_forecast(), fetch_solar_wind(), fetch_ovation(), fetch_solar_flux(),
         return_exceptions=True,
     )
     yield
@@ -175,6 +176,14 @@ async def get_aurora_oval():
         "points": data.points,
         "fetched_at": data.fetched_at.isoformat(),
     }
+
+
+
+@app.get("/api/solar-flux")
+async def get_solar_flux():
+    """Daily solar radio flux F10.7 in sfu since September 2019 (GFZ, latest days from NOAA)
+    and NOAA's 27-day outlook of F10.7, planetary A index and largest Kp."""
+    return await _load(fetch_solar_flux)
 
 
 # Swarm data stay out of the public API docs: ESA's terms allow passing them on only

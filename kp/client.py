@@ -2,18 +2,20 @@ import asyncio
 import json
 import logging
 from collections import defaultdict
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from statistics import fmean
 
 import httpx
 
-from .cache import forecast_cache, gfz_cache, noaa_cache, ovation_cache, solar_wind_cache, swarm_cache
+from .cache import flux_cache, forecast_cache, gfz_cache, noaa_cache, ovation_cache, solar_wind_cache, swarm_cache
 from .models import (
     AuroraOval,
+    FluxOutlookDay,
     IndexSeries,
     IndexValue,
     KpReading,
     KpResponse,
+    SolarFlux,
     SolarWind,
     SolarWindSample,
     SwarmBoundary,
@@ -28,6 +30,11 @@ NOAA_FORECAST_URL = "https://services.swpc.noaa.gov/products/noaa-planetary-k-in
 RTSW_WIND_URL = "https://services.swpc.noaa.gov/json/rtsw/rtsw_wind_1m.json"
 RTSW_MAG_URL = "https://services.swpc.noaa.gov/json/rtsw/rtsw_mag_1m.json"
 OVATION_URL = "https://services.swpc.noaa.gov/json/ovation_aurora_latest.json"
+NOAA_F107_URL = "https://services.swpc.noaa.gov/json/f107_cm_flux.json"
+NOAA_OUTLOOK_URL = "https://services.swpc.noaa.gov/text/27-day-outlook.txt"
+# Some months before the solar minimum of December 2019, when ESA's OPS-SAT was launched
+F107_START = date(2019, 9, 1)
+_MONTHS = {m: i for i, m in enumerate(("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"), 1)}
 # ESA Swarm via VirES; the HAPI endpoint needs no token
 VIRES_HAPI_URL = "https://vires.services/hapi"
 SWARM_SATELLITES = ("A", "B", "C")
@@ -408,4 +415,89 @@ async def fetch_swarm_oval(hours: int = 24) -> SwarmOval:
         fetched_at=datetime.now(timezone.utc),
     )
     swarm_cache.set(cache_key, result)
+    return result
+
+
+def parse_27day_outlook(text: str) -> tuple[datetime | None, list[FluxOutlookDay]]:
+    """NOAA's 27-day outlook table: F10.7, planetary A index and largest Kp per day.
+
+    Month names are mapped by hand, since strptime's %b depends on the locale.
+    """
+    issued: datetime | None = None
+    days: list[FluxOutlookDay] = []
+    for line in text.splitlines():
+        parts = line.split()
+        try:
+            if line.startswith(":Issued:"):  # ":Issued: 2026 Nov 30 0508 UTC"
+                year, month, day, hhmm = parts[1:5]
+                issued = datetime(int(year), _MONTHS[month], int(day), int(hhmm[:2]), int(hhmm[2:]), tzinfo=timezone.utc)
+            elif len(parts) == 6 and parts[0].isdigit():  # "2026 Dec 04     105          25          5"
+                days.append(FluxOutlookDay(
+                    day=date(int(parts[0]), _MONTHS[parts[1]], int(parts[2])),
+                    f107=float(parts[3]), ap=int(parts[4]), kp_max=int(parts[5]),
+                ))
+        except (KeyError, ValueError, IndexError):
+            continue
+    return issued, days
+
+
+def merge_flux(gfz: dict, noaa_rows: list) -> dict[date, float]:
+    """Observed F10.7 per day: GFZ's values, and NOAA's for the days GFZ has not published yet.
+
+    Penticton measures three times a day; the noon reading (20 UTC) is the official daily value.
+    """
+    daily: dict[date, float] = {}
+    for ts, value in zip(gfz.get("datetime", []), gfz.get("Fobs", [])):
+        try:
+            day, flux = _parse_time(ts).date(), float(value)
+        except (ValueError, TypeError, AttributeError):
+            continue
+        if flux > 0:
+            daily[day] = flux
+    for row in noaa_rows:
+        try:
+            if row.get("reporting_schedule") != "Noon":
+                continue
+            day, flux = _parse_time(row["time_tag"]).date(), float(row["flux"])
+        except (KeyError, ValueError, TypeError, AttributeError):
+            continue
+        if flux > 0:
+            daily.setdefault(day, flux)
+    return daily
+
+
+async def _get(url: str) -> httpx.Response:
+    client = await _get_client()
+    response = await client.get(url)
+    response.raise_for_status()
+    return response
+
+
+async def fetch_solar_flux() -> SolarFlux:
+    """Daily F10.7 since F107_START plus NOAA's 27-day outlook. GFZ is required, NOAA optional."""
+    cached = flux_cache.get("flux")
+    if cached:
+        return cached
+
+    days_back = (datetime.now(timezone.utc).date() - F107_START).days + 1
+    gfz, noaa, outlook = await asyncio.gather(
+        _fetch_gfz_index("Fobs", days_back), _get(NOAA_F107_URL), _get(NOAA_OUTLOOK_URL),
+        return_exceptions=True,
+    )
+    if isinstance(gfz, Exception):
+        raise gfz
+    for name, result in (("NOAA F10.7", noaa), ("NOAA 27-day outlook", outlook)):
+        if isinstance(result, Exception):
+            log.warning("%s unavailable: %s", name, result)
+
+    daily = merge_flux(gfz, [] if isinstance(noaa, Exception) else noaa.json())
+    last = max((d for d in daily if d >= F107_START), default=F107_START)
+    values = [daily.get(F107_START + timedelta(days=i)) for i in range((last - F107_START).days + 1)]
+    issued, days = (None, []) if isinstance(outlook, Exception) else parse_27day_outlook(outlook.text)
+
+    result = SolarFlux(
+        start=F107_START, values=values, outlook_issued=issued, outlook=days,
+        fetched_at=datetime.now(timezone.utc),
+    )
+    flux_cache.set("flux", result)
     return result

@@ -26,3 +26,4 @@ forecast_cache = TTLCache(ttl_seconds=900)    # NOAA issues new forecasts only a
 solar_wind_cache = TTLCache(ttl_seconds=180)  # 1-minute data; the page refreshes every 3 minutes
 ovation_cache = TTLCache(ttl_seconds=300)     # NOAA runs the aurora model every few minutes
 swarm_cache = TTLCache(ttl_seconds=1800)      # Swarm data are hours old; VirES asks for moderate polling
+flux_cache = TTLCache(ttl_seconds=3600)       # one F10.7 value per day, the outlook is issued weekly
