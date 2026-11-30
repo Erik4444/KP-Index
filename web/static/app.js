@@ -16,8 +16,8 @@ const L1_DISTANCE_KM = 1.5e6;
 // Halfway between 4+ (4.33) and 5− (4.67): every bar above it is at least G1
 const STORM_THRESHOLD = 4.5;
 // Night shading: dark enough for aurora once the Sun is 12° below the horizon
-// (nautical twilight), seen from the middle of Germany
-const GERMANY = { lat: 51, lon: 10 };
+// (nautical twilight), seen from the middle of Europe
+const CENTRAL_EUROPE = { lat: 51, lon: 10 };
 const DARK_SUN_ELEVATION = -12;
 // Bars at least this wide (px) carry their value as a label
 const LABEL_MIN_BAR_PX = 16;
@@ -45,23 +45,23 @@ const STRINGS = {
       extreme: 'Extreme storm',
     },
     headline: {
-      quiet: 'No aurora expected in Germany',
-      unsettled: 'No aurora expected in Germany',
-      active: 'Aurora at high latitudes only',
-      minor: 'Aurora possible on the northern horizon at the coast',
-      moderate: 'Aurora possible in northern Germany',
-      strong: 'Aurora possible in northern and central Germany',
-      severe: 'Aurora possible across most of Germany',
-      extreme: 'Aurora likely across all of Germany',
+      quiet: 'No aurora expected outside the polar regions',
+      unsettled: 'No aurora expected outside the polar regions',
+      active: 'Aurora in northern Scandinavia and Iceland',
+      minor: 'Aurora possible in Scandinavia and Scotland',
+      moderate: 'Aurora possible as far as the North Sea and Baltic coasts',
+      strong: 'Aurora possible across northern Central Europe',
+      severe: 'Aurora possible across most of Central Europe',
+      extreme: 'Aurora likely across Central Europe, possibly in southern Europe',
     },
     hint: {
       quiet: 'The geomagnetic field is quiet. The aurora stays close to the polar regions.',
       unsettled: 'Slightly unsettled conditions. The aurora stays close to the polar regions.',
-      active: 'Active conditions: aurora is likely in northern Scandinavia, but not visible from Germany.',
-      minor: 'Minor geomagnetic storm. From the North Sea and Baltic coast a faint glow may show up low in the north, mostly on camera.',
+      active: 'Active conditions: aurora is likely in northern Scandinavia, but not visible further south.',
+      minor: 'Minor geomagnetic storm. In southern Scandinavia and Scotland the aurora can show up in the north; from the North Sea and Baltic coasts at most a faint glow, mostly on camera.',
       moderate: 'Moderate geomagnetic storm. Look north from a dark place; the aurora will stay low on the horizon.',
       strong: 'Strong geomagnetic storm. Look north from a dark place away from city lights.',
-      severe: 'Severe geomagnetic storm. The aurora may be visible even in southern Germany.',
+      severe: 'Severe geomagnetic storm. The aurora may be visible even in the Alps and the south of Central Europe.',
       extreme: 'Extreme geomagnetic storm. The aurora may appear high in the sky, even overhead.',
     },
     reach: {
@@ -71,12 +71,12 @@ const STRINGS = {
       severe: 'Oval down to ≈ 45° geomagnetic',
       extreme: 'Oval down to ≈ 40° geomagnetic',
     },
-    germany: {
-      minor: 'Coast only, low on the northern horizon (camera)',
-      moderate: 'Northern Germany, low in the north',
-      strong: 'Northern and central Germany',
-      severe: 'Most of Germany',
-      extreme: 'All of Germany, possibly overhead',
+    europe: {
+      minor: 'Scandinavia and Scotland; at the North Sea and Baltic low on the horizon (camera)',
+      moderate: 'Down to the North Sea and Baltic coasts, low in the north',
+      strong: 'Northern half of Central Europe, from Ireland to Poland',
+      severe: 'Most of Central Europe',
+      extreme: 'All of Central Europe, possibly overhead; low in the north as far as southern Europe',
     },
     // Paraphrased from the NOAA Space Weather Scales
     spacecraft: {
@@ -95,7 +95,7 @@ const STRINGS = {
     },
     // Row labels when tables are shown as cards on small screens
     cardLabels: {
-      aurora: 'Aurora in Germany¹',
+      aurora: 'Aurora in Europe¹',
       spacecraft: 'Spacecraft',
       navigation: 'Navigation and radio',
     },
@@ -119,7 +119,7 @@ const STRINGS = {
     errorHistory: 'The Kp history could not be loaded.',
     errorWind: 'Solar wind data could not be loaded.',
     errorOval: 'The aurora map could not be loaded.',
-    mapGermany: 'Germany',
+    mapCentralEurope: 'Central Europe',
     north: 'N', south: 'S', east: 'E', west: 'W',
     tipAurora: p => `Aurora overhead: ${p}`,
     tipDark: 'Dark (night side)',
@@ -128,8 +128,8 @@ const STRINGS = {
     tipSwarm: (lat, mlt) => `Oval edge at ${lat}° geomagnetic · MLT ${mlt}`,
     swarmEdge: (lat, sat, time) => `edge at ${lat}° geomagnetic · Swarm ${sat} · ${time} UTC`,
     swarmCredit: year => `Swarm data provided by the European Space Agency (ESA). © ESA ${year}`,
-    ovalLabel: (time, peak, germany) =>
-      `Map of the northern hemisphere with the auroral oval forecast for ${time} UTC. Highest probability ${peak}, over central Germany ${germany}.`,
+    ovalLabel: (time, peak, centre) =>
+      `Map of the northern hemisphere with the auroral oval forecast for ${time} UTC. Highest probability ${peak}, over Central Europe ${centre}.`,
     chartLabel: (from, to, max, at) =>
       `Bar chart of Kp values from ${from} to ${to} UTC. Highest measured value: Kp ${max} (${at}).`,
     chartForecastLabel: (max) => ` NOAA forecast up to Kp ${max}.`,
@@ -169,23 +169,23 @@ const STRINGS = {
       extreme: 'Extremer Sturm',
     },
     headline: {
-      quiet: 'Kein Polarlicht in Deutschland zu erwarten',
-      unsettled: 'Kein Polarlicht in Deutschland zu erwarten',
-      active: 'Polarlicht nur in hohen Breiten',
-      minor: 'Polarlicht am Nordhorizont an der Küste möglich',
-      moderate: 'Polarlicht in Norddeutschland möglich',
-      strong: 'Polarlicht in Nord- und Mitteldeutschland möglich',
-      severe: 'Polarlicht in weiten Teilen Deutschlands möglich',
-      extreme: 'Polarlicht in ganz Deutschland wahrscheinlich',
+      quiet: 'Kein Polarlicht außerhalb der Polargebiete zu erwarten',
+      unsettled: 'Kein Polarlicht außerhalb der Polargebiete zu erwarten',
+      active: 'Polarlicht in Nordskandinavien und Island',
+      minor: 'Polarlicht in Skandinavien und Schottland möglich',
+      moderate: 'Polarlicht bis an Nord- und Ostsee möglich',
+      strong: 'Polarlicht im Norden Mitteleuropas möglich',
+      severe: 'Polarlicht in weiten Teilen Mitteleuropas möglich',
+      extreme: 'Polarlicht in ganz Mitteleuropa wahrscheinlich, evtl. bis Südeuropa',
     },
     hint: {
       quiet: 'Das Erdmagnetfeld ist ruhig. Polarlichter bleiben nahe den Polargebieten.',
       unsettled: 'Leicht unruhige Bedingungen. Polarlichter bleiben nahe den Polargebieten.',
-      active: 'Aktive Bedingungen: In Nordskandinavien sind Polarlichter wahrscheinlich, von Deutschland aus aber nicht sichtbar.',
-      minor: 'Kleiner geomagnetischer Sturm. An Nord- und Ostsee kann tief im Norden ein schwacher Schimmer auftauchen, meist nur auf Fotos.',
+      active: 'Aktive Bedingungen: In Nordskandinavien sind Polarlichter wahrscheinlich, weiter südlich aber nicht sichtbar.',
+      minor: 'Kleiner geomagnetischer Sturm. In Südskandinavien und Schottland kann im Norden Polarlicht auftauchen; an Nord- und Ostsee höchstens ein schwacher Schimmer, meist nur auf Fotos.',
       moderate: 'Mäßiger geomagnetischer Sturm. Von einem dunklen Ort nach Norden schauen; das Polarlicht bleibt tief am Horizont.',
       strong: 'Starker geomagnetischer Sturm. Von einem dunklen Ort abseits der Stadtlichter nach Norden schauen.',
-      severe: 'Schwerer geomagnetischer Sturm. Polarlicht kann selbst in Süddeutschland sichtbar sein.',
+      severe: 'Schwerer geomagnetischer Sturm. Polarlicht kann selbst im Alpenraum und im Süden Mitteleuropas sichtbar sein.',
       extreme: 'Extremer geomagnetischer Sturm. Polarlicht kann hoch am Himmel stehen, sogar im Zenit.',
     },
     reach: {
@@ -195,12 +195,12 @@ const STRINGS = {
       severe: 'Oval bis ≈ 45° geomagnetisch',
       extreme: 'Oval bis ≈ 40° geomagnetisch',
     },
-    germany: {
-      minor: 'Nur an der Küste, tief am Nordhorizont (Kamera)',
-      moderate: 'Norddeutschland, tief im Norden',
-      strong: 'Nord- und Mitteldeutschland',
-      severe: 'Großteil Deutschlands',
-      extreme: 'Ganz Deutschland, evtl. im Zenit',
+    europe: {
+      minor: 'Skandinavien und Schottland; an Nord- und Ostsee tief am Horizont (Kamera)',
+      moderate: 'Bis an Nord- und Ostsee, tief im Norden',
+      strong: 'Nördliche Hälfte Mitteleuropas, von Irland bis Polen',
+      severe: 'Großteil Mitteleuropas',
+      extreme: 'Ganz Mitteleuropa, evtl. im Zenit; tief im Norden bis Südeuropa',
     },
     spacecraft: {
       minor: 'Geringe Auswirkungen auf den Satellitenbetrieb möglich',
@@ -217,7 +217,7 @@ const STRINGS = {
       extreme: 'Kurzwellenfunk vielerorts ein bis zwei Tage womöglich unmöglich; Satellitennavigation tagelang beeinträchtigt',
     },
     cardLabels: {
-      aurora: 'Polarlicht in Deutschland¹',
+      aurora: 'Polarlicht in Europa¹',
       spacecraft: 'Raumfahrzeuge',
       navigation: 'Navigation und Funk',
     },
@@ -241,7 +241,7 @@ const STRINGS = {
     errorHistory: 'Der Kp-Verlauf konnte nicht geladen werden.',
     errorWind: 'Die Sonnenwind-Daten konnten nicht geladen werden.',
     errorOval: 'Die Polarlicht-Karte konnte nicht geladen werden.',
-    mapGermany: 'Deutschland',
+    mapCentralEurope: 'Mitteleuropa',
     north: 'N', south: 'S', east: 'O', west: 'W',
     tipAurora: p => `Polarlicht direkt darüber: ${p}`,
     tipDark: 'Dunkel (Nachtseite)',
@@ -250,8 +250,8 @@ const STRINGS = {
     tipSwarm: (lat, mlt) => `Ovalrand bei ${lat}° geomagnetisch · MLT ${mlt}`,
     swarmEdge: (lat, sat, time) => `Rand bei ${lat}° geomagnetisch · Swarm ${sat} · ${time} UTC`,
     swarmCredit: year => `Swarm-Daten bereitgestellt von der Europäischen Weltraumorganisation (ESA). © ESA ${year}`,
-    ovalLabel: (time, peak, germany) =>
-      `Karte der Nordhalbkugel mit dem Polarlichtoval, Vorhersage für ${time} UTC. Höchste Wahrscheinlichkeit ${peak}, über Mitteldeutschland ${germany}.`,
+    ovalLabel: (time, peak, centre) =>
+      `Karte der Nordhalbkugel mit dem Polarlichtoval, Vorhersage für ${time} UTC. Höchste Wahrscheinlichkeit ${peak}, über Mitteleuropa ${centre}.`,
     chartLabel: (from, to, max, at) =>
       `Balkendiagramm der Kp-Werte von ${from} bis ${to} UTC. Höchster gemessener Wert: Kp ${max} (${at}).`,
     chartForecastLabel: (max) => ` NOAA-Prognose bis Kp ${max}.`,
@@ -278,7 +278,7 @@ const STRINGS = {
     fluxOpsSatLabel: ' Hinterlegt: OPS-SAT im Orbit, Dezember 2019 bis Mai 2024.',
     static: {
       title: 'Aurora Watch – Kp-Index-Monitor',
-      tagline: 'Kp-Index-Monitor · Deutschland',
+      tagline: 'Kp-Index-Monitor · Europa',
       languageLabel: 'Sprache',
       currentKp: 'Aktueller Kp',
       loading: 'Lädt …',
@@ -295,7 +295,7 @@ const STRINGS = {
       ovalValid: 'Gültig für',
       ovalBased: 'Sonnenwind von',
       ovalPeak: 'Höchste Wahrscheinlichkeit',
-      ovalGermany: 'Über Mitteldeutschland',
+      ovalCentre: 'Über Mitteleuropa (51° N, 10° O)',
       ovalLegend: 'Wahrscheinlichkeit',
       ovalSwarm: 'Gemessen von Swarm (ESA)',
       ovalSwarmKey: 'Swarm: gemessener Rand, letzte 24 Std.',
@@ -317,8 +317,8 @@ const STRINGS = {
       legendStorm: 'Sturm (ab Kp 5−)',
       legendForecast: 'Prognose (NOAA)',
       legendHp30: 'Hp30 (30 Min.)',
-      legendNight: 'Dunkel in Mitteldeutschland',
-      chartNote: 'Zeiten in UTC. Jeder Balken ist ein Drei-Stunden-Intervall; Balken über der gestrichelten Linie erreichen Sturmstärke. Schraffierte Balken rechts von „jetzt“ sind die Prognose der NOAA. Grau hinterlegt: In der Mitte Deutschlands steht die Sonne mehr als 12° unter dem Horizont, dunkel genug für Polarlicht.',
+      legendNight: 'Dunkel in Mitteleuropa',
+      chartNote: 'Zeiten in UTC. Jeder Balken ist ein Drei-Stunden-Intervall; Balken über der gestrichelten Linie erreichen Sturmstärke. Schraffierte Balken rechts von „jetzt“ sind die Prognose der NOAA. Grau hinterlegt: In Mitteleuropa (51° N, 10° O) steht die Sonne mehr als 12° unter dem Horizont, dunkel genug für Polarlicht.',
       fluxTitle: 'Sonnenaktivität und Luftwiderstand',
       fluxLead: 'Die UV-Strahlung der Sonne heizt die obere Atmosphäre auf und lässt sie sich ausdehnen. Satelliten im niedrigen Erdorbit fliegen dann durch dichtere Luft, werden stärker abgebremst und verlieren schneller an Höhe. Das übliche Maß für diese Sonnenaktivität ist F10.7, die Radiostrahlung der Sonne bei 10,7 cm Wellenlänge.',
       archiveLabel: 'Vergangene Stürme',
@@ -343,11 +343,11 @@ const STRINGS = {
       fluxNote: 'F10.7 wird täglich um 20 UTC, zur Mittagszeit vor Ort, am Dominion Radio Astrophysical Observatory in Penticton, Kanada, gemessen, in Solar Flux Units (1 sfu = 10⁻²² W m⁻² Hz⁻¹). Im Sonnenminimum liegt der Wert um 70 sfu. Er folgt der extremen UV-Strahlung der Sonne, die in der Thermosphäre absorbiert wird und sich vom Boden aus nicht messen lässt. Dichtemodelle wie NRLMSISE-00 verwenden F10.7 zusammen mit dem geomagnetischen Ap-Index. Das 81-Tage-Mittel glättet die 27-tägige Rotation der Sonne; auch die Vorschau der NOAA beruht auf ihr, denn aktive Regionen kommen nach etwa 27 Tagen wieder in Sicht.',
       levelsTitle: 'Was die Sturmstufen bedeuten',
       thLevel: 'Stufe',
-      thAurora: 'Polarlicht in Deutschland¹',
+      thAurora: 'Polarlicht in Europa¹',
       thSpacecraft: 'Satellitenbetrieb',
       thNavigation: 'Navigation und Funk',
       satExample: '<strong>Beispiel:</strong> Im Februar 2022 erhöhte ein kleiner geomagnetischer Sturm (G1) den Luftwiderstand in rund 210 km Höhe um bis zu 50 Prozent. 38 der 49 am 3. Februar gestarteten Starlink-Satelliten erreichten ihre Zielbahn nie und verglühten (<a href="https://doi.org/10.1029/2022SW003193">Fang et al., 2022</a>).',
-      levelsNote: '¹ Grober Anhaltspunkt für Deutschland (47–55° N); klein darunter, wie weit das Polarlichtoval typischerweise Richtung Äquator reicht, in geomagnetischer Breite nach den NOAA Space Weather Scales. In Mitteleuropa liegt die geomagnetische Breite einige Grad unter der geografischen, und Dunkelheit, klarer Himmel und lokale Substürme zählen genauso wie Kp. Unterhalb der Sturmstufen (Kp 0–4) bleibt das Polarlicht in der Polarlichtzone. Auch die Folgen für Raumfahrt und Funk folgen den NOAA-Skalen: Mehr Luftwiderstand trifft vor allem den niedrigen Erdorbit, Oberflächenaufladung vor allem höhere Bahnen wie die geostationäre.',
+      levelsNote: '¹ Grober Anhaltspunkt für Europa; klein darunter, wie weit das Polarlichtoval typischerweise Richtung Äquator reicht, in geomagnetischer Breite nach den NOAA Space Weather Scales. In Europa liegt die geomagnetische Breite einige Grad unter der geografischen, und Dunkelheit, klarer Himmel und lokale Substürme zählen genauso wie Kp. Unterhalb der Sturmstufen (Kp 0–4) bleibt das Polarlicht in der Polarlichtzone. Auch die Folgen für Raumfahrt und Funk folgen den NOAA-Skalen: Mehr Luftwiderstand trifft vor allem den niedrigen Erdorbit, Oberflächenaufladung vor allem höhere Bahnen wie die geostationäre.',
       aboutTitle: 'Was ist der Kp-Index?',
       aboutP1: 'Der Kp-Index ist das Standardmaß für die globale geomagnetische Aktivität. Für jedes Drei-Stunden-Intervall (00–03 UTC, 03–06 UTC, …) fasst er die Störung des Erdmagnetfelds an 13 Observatorien weltweit in einer Zahl zusammen, auf einer quasi-logarithmischen Skala von 0 (ruhig) bis 9 (extremer Sturm). Angegeben wird in Dritteln: 5− = 4,67, 5o = 5,00, 5+ = 5,33. Das ergibt 28 Stufen von 0o und 0+ bis 9− und 9o; 0− und 9+ gibt es nicht.',
       aboutP2: 'Ab Kp 5 spricht die NOAA von einem geomagnetischen Sturm (G1–G5). Je stärker der Sturm, desto weiter dehnt sich das Polarlichtoval von den Polargebieten Richtung Äquator aus. Deshalb ist Kp ein verbreiteter Anhaltspunkt für Polarlicht-Chancen in mittleren Breiten. Der Name steht für „planetarische Kennziffer“.',
@@ -489,7 +489,7 @@ function buildTables() {
     <tr class="lvl-${level}" data-level="${level}">
       <td class="col-level"><strong>G${i + 1}</strong> · ${T.levels[level]}<span class="now">${T.now}</span>
         <span class="sub mono">Kp ${STORM_KP[level]}</span></td>
-      <td data-label="${T.cardLabels.aurora}">${T.germany[level]}<span class="sub">${T.reach[level]}</span></td>
+      <td data-label="${T.cardLabels.aurora}">${T.europe[level]}<span class="sub">${T.reach[level]}</span></td>
       <td data-label="${T.cardLabels.spacecraft}">${T.spacecraft[level]}</td>
       <td data-label="${T.cardLabels.navigation}">${T.navigation[level]}</td>
     </tr>`).join('');
@@ -828,7 +828,7 @@ function renderOvalMap() {
     ctx.stroke();
   }
 
-  // Latitude labels on the Atlantic side and the Germany marker
+  // Latitude labels on the Atlantic side and the Central Europe marker
   ctx.font = `10px ${mono}`;
   ctx.fillStyle = cssVar('--text-muted');
   ctx.textAlign = 'center';
@@ -838,7 +838,7 @@ function renderOvalMap() {
     ctx.fillText(`${lat}°`, x, y);
   }
 
-  const [gx, gy] = project(GERMANY.lon, GERMANY.lat);
+  const [gx, gy] = project(CENTRAL_EUROPE.lon, CENTRAL_EUROPE.lat);
   ctx.fillStyle = cssVar('--accent');
   ctx.beginPath();
   ctx.arc(gx, gy, 3.5, 0, 2 * Math.PI);
@@ -846,7 +846,7 @@ function renderOvalMap() {
   ctx.font = `11px ${mono}`;
   ctx.fillStyle = cssVar('--text');
   ctx.textAlign = 'left';
-  ctx.fillText(T.mapGermany, gx + 8, gy + 1);
+  ctx.fillText(T.mapCentralEurope, gx + 8, gy + 1);
   ctx.restore();
 
   ctx.strokeStyle = cssVar('--text');
@@ -930,17 +930,17 @@ function showMapTip(event) {
 function renderOvalText() {
   const percent = new Intl.NumberFormat(T.locale, { style: 'percent', maximumFractionDigits: 0 });
   const peak = oval.points.reduce((max, [, , p]) => Math.max(max, p), 0);
-  // OVATION cells around the middle of Germany (lon is 0–359 in the data)
-  const germany = oval.points
-    .filter(([lon, lat]) => lat >= GERMANY.lat - 1 && lat <= GERMANY.lat + 1 && Math.abs(lon - GERMANY.lon) <= 2)
+  // OVATION cells around the middle of Europe (lon is 0–359 in the data)
+  const centre = oval.points
+    .filter(([lon, lat]) => lat >= CENTRAL_EUROPE.lat - 1 && lat <= CENTRAL_EUROPE.lat + 1 && Math.abs(lon - CENTRAL_EUROPE.lon) <= 2)
     .reduce((max, [, , p]) => Math.max(max, p), 0);
   const validFor = fmt.dateTime.format(new Date(oval.forecast_for));
 
   $('oval-valid').textContent = `${validFor} UTC`;
   $('oval-based').textContent = `${fmt.time.format(new Date(oval.observed_at))} UTC`;
   $('oval-peak').textContent = percent.format(peak / 100);
-  $('oval-germany').textContent = percent.format(germany / 100);
-  $('oval-map').setAttribute('aria-label', T.ovalLabel(validFor, percent.format(peak / 100), percent.format(germany / 100)));
+  $('oval-centre').textContent = percent.format(centre / 100);
+  $('oval-map').setAttribute('aria-label', T.ovalLabel(validFor, percent.format(peak / 100), percent.format(centre / 100)));
 
   const edge = latestNightEdge();
   $('oval-swarm').textContent = edge
@@ -1045,7 +1045,7 @@ function sunElevation(ms, latDeg, lonDeg) {
   ) / RAD;
 }
 
-// Time spans in which it is dark in central Germany, sampled every 10 minutes
+// Time spans in which it is dark in Central Europe, sampled every 10 minutes
 const darkCache = new Map();
 function darkIntervals(from, to) {
   const key = `${from}-${to}`;
@@ -1054,7 +1054,7 @@ function darkIntervals(from, to) {
     const spans = [];
     let start = null;
     for (let t = from; t <= to; t += step) {
-      const dark = sunElevation(t, GERMANY.lat, GERMANY.lon) < DARK_SUN_ELEVATION;
+      const dark = sunElevation(t, CENTRAL_EUROPE.lat, CENTRAL_EUROPE.lon) < DARK_SUN_ELEVATION;
       if (dark && start === null) start = t;
       if (!dark && start !== null) {
         spans.push([start, t]);

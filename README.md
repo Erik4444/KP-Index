@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/Erik4444/KP-Index/actions/workflows/tests.yml/badge.svg)](https://github.com/Erik4444/KP-Index/actions/workflows/tests.yml)
 
-Live geomagnetic activity and what it means for aurora visibility in Germany and for spacecraft: the Kp and Hp30 indices, NOAA's Kp forecast and the solar wind upstream of Earth, as a web dashboard and a terminal UI.
+Live geomagnetic activity and what it means for aurora visibility in Europe and for spacecraft: the Kp and Hp30 indices, NOAA's Kp forecast and the solar wind upstream of Earth, as a web dashboard and a terminal UI.
 
 **Live:** [kp.eviere.de](https://kp.eviere.de) (English) · [kp.eviere.de/?lang=de](https://kp.eviere.de/?lang=de) (German)
 
@@ -10,18 +10,18 @@ Live geomagnetic activity and what it means for aurora visibility in Germany and
 
 ## Features
 
-- **Current Kp** in the usual thirds notation (e.g. 5−), with its NOAA storm level (G1–G5), a plain-language aurora hint for Germany, the latest half-hourly Hp30 value and the forecast peak of the next 24 hours.
-- **Auroral oval map**: NOAA's OVATION forecast of aurora probability for the northern hemisphere, about an hour ahead, with the night side shaded and Germany marked. On top, the edge of the oval as actually measured by ESA's Swarm satellites in the last 24 hours: model and measurement side by side.
+- **Current Kp** in the usual thirds notation (e.g. 5−), with its NOAA storm level (G1–G5), a plain-language aurora hint for Europe, the latest half-hourly Hp30 value and the forecast peak of the next 24 hours.
+- **Auroral oval map**: NOAA's OVATION forecast of aurora probability for the northern hemisphere, about an hour ahead, with the night side shaded and Central Europe marked. On top, the edge of the oval as actually measured by ESA's Swarm satellites in the last 24 hours: model and measurement side by side.
 - **Solar wind at L1**: speed, density and the interplanetary magnetic field (Bz, Bt) from NOAA's real-time network, with 6-hour trends and the travel time to Earth at the current speed.
 - **Kp history and forecast** from the last 24 hours up to 30 days, coloured quiet, active or storm like NOAA's own Kp plot, with the storm threshold, a "now" marker, NOAA's forecast as hatched bars and GFZ's Hp30 index as an optional line. Every value shows its source and status.
 - **Archive of past storms**: one click shows March 1989, the Halloween storms of 2003, the Starlink loss in February 2022 and the G5 storm of May 2024 (or any date since 1932) in the same chart, with a short note on each. Links like [`?archive=2024-05-09`](https://kp.eviere.de/?archive=2024-05-09) open a period directly.
 - **Solar activity and drag**: the daily solar radio flux F10.7 since 2019 with its 81-day mean and NOAA's 27-day outlook. The shaded period shows ESA's OPS-SAT in orbit, from its launch at solar minimum in December 2019 to its re-entry in May 2024, which ESA attributes to the unexpectedly strong rise in solar activity.
-- **Aurora scale**: how far towards the equator the aurora reaches at each level, in geomagnetic latitude after the NOAA Space Weather Scales, plus a rough guide for Germany.
+- **Aurora scale**: how far towards the equator the aurora reaches at each level, in geomagnetic latitude after the NOAA Space Weather Scales, plus a rough guide for Europe.
 - **Effects on spacecraft**: what each storm level means for satellite operations, navigation and radio, after the NOAA Space Weather Scales, with the loss of 38 Starlink satellites in a minor storm in February 2022 as an example.
 - **JSON API** with interactive docs at `/docs`, and a **terminal UI** for the Kp history built on the same data package.
 - No API keys, cookies or tracking. The page refreshes itself every three minutes.
 
-![Kp chart with measured values, NOAA forecast and night shading for Germany](docs/chart.png)
+![Kp chart during the G5 storm of May 2024, from the archive of past storms, with night shading for Central Europe](docs/chart.png)
 
 ## Data sources
 
@@ -54,16 +54,16 @@ Swarm data provided by the European Space Agency (ESA), © ESA, used under ESA's
 
 Kp condenses the disturbance of Earth's magnetic field, measured at 13 observatories around the globe, into one number per three-hour interval on a quasi-logarithmic scale from 0 to 9. Values come in thirds (5− = 4.67, 5o = 5.00, 5+ = 5.33), and all three count as Kp 5. The scale has 28 steps, from 0o and 0+ to 9− and 9o.
 
-| Kp | NOAA storm level | Aurora seen down to¹ | In Germany (47–55° N) |
+| Kp | NOAA storm level | Aurora seen down to¹ | In Europe |
 |---|---|---|---|
 | 0–4 | – | auroral zone only | not visible |
-| 5 | G1 minor | high latitudes | coast only, low on the northern horizon (camera) |
-| 6 | G2 moderate | ≈ 55° | northern Germany, low in the north |
-| 7 | G3 strong | ≈ 50° | northern and central Germany |
-| 8, 9− | G4 severe | ≈ 45° | most of Germany |
-| 9 | G5 extreme | ≈ 40° | all of Germany, possibly overhead |
+| 5 | G1 minor | high latitudes | Scandinavia and Scotland; at the North Sea and Baltic low on the horizon (camera) |
+| 6 | G2 moderate | ≈ 55° | down to the North Sea and Baltic coasts, low in the north |
+| 7 | G3 strong | ≈ 50° | northern half of Central Europe, from Ireland to Poland |
+| 8, 9− | G4 severe | ≈ 45° | most of Central Europe |
+| 9 | G5 extreme | ≈ 40° | all of Central Europe, possibly overhead; low in the north as far as southern Europe |
 
-¹ Typical equatorward extent in geomagnetic latitude, from the [NOAA Space Weather Scales](https://www.swpc.noaa.gov/noaa-scales-explanation). In Central Europe, geomagnetic latitude is a few degrees lower than geographic latitude, so the Germany column is only a rough guide; darkness, clear skies and local substorms matter as much as Kp.
+¹ Typical equatorward extent in geomagnetic latitude, from the [NOAA Space Weather Scales](https://www.swpc.noaa.gov/noaa-scales-explanation). In Europe, geomagnetic latitude is a few degrees lower than geographic latitude, so the Europe column is only a rough guide; darkness, clear skies and local substorms matter as much as Kp.
 
 ## How it works
 
@@ -186,6 +186,6 @@ Code: [MIT](LICENSE). Kp data: GFZ German Research Centre for Geosciences, CC BY
 
 ## Deutsch
 
-Aurora Watch zeigt den aktuellen geomagnetischen Kp-Index und was er für Polarlichter in Deutschland und für Raumfahrzeuge bedeutet, als Web-Dashboard und als Terminal-Oberfläche. Kp und der halbstündliche Hp30-Index kommen vom GFZ Potsdam (CC BY 4.0); Intervalle, die dort noch fehlen, füllt der geschätzte Kp der NOAA SWPC. Von der NOAA kommen außerdem die Kp-Prognose und der Echtzeit-Sonnenwind am Lagrange-Punkt L1. Ein Archiv zeigt vergangene Stürme wie März 1989 oder Mai 2024 und jedes Datum seit 1932. Ein eigener Abschnitt zeigt den solaren Radiofluss F10.7 seit 2019, der den Luftwiderstand im niedrigen Erdorbit bestimmt, mit der Zeit, in der ESAs OPS-SAT im Orbit war.
+Aurora Watch zeigt den aktuellen geomagnetischen Kp-Index und was er für Polarlichter in Europa und für Raumfahrzeuge bedeutet, als Web-Dashboard und als Terminal-Oberfläche. Kp und der halbstündliche Hp30-Index kommen vom GFZ Potsdam (CC BY 4.0); Intervalle, die dort noch fehlen, füllt der geschätzte Kp der NOAA SWPC. Von der NOAA kommen außerdem die Kp-Prognose und der Echtzeit-Sonnenwind am Lagrange-Punkt L1. Ein Archiv zeigt vergangene Stürme wie März 1989 oder Mai 2024 und jedes Datum seit 1932. Ein eigener Abschnitt zeigt den solaren Radiofluss F10.7 seit 2019, der den Luftwiderstand im niedrigen Erdorbit bestimmt, mit der Zeit, in der ESAs OPS-SAT im Orbit war.
 
 Die Website gibt es auch auf Deutsch: [kp.eviere.de/?lang=de](https://kp.eviere.de/?lang=de) oder über den Umschalter oben rechts. Lokal starten: `pip install -r requirements.txt`, dann `python web.py` (http://localhost:8000) oder `python tui.py`.
