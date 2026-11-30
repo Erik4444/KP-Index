@@ -1,0 +1,73 @@
+import unittest
+from datetime import datetime, timedelta, timezone
+
+from kp.client import merge_readings, parse_noaa
+from kp.models import KpReading, KpResponse, kp_class, kp_to_color, kp_to_g_scale, kp_to_thirds
+
+T0 = datetime(2026, 11, 30, 12, tzinfo=timezone.utc)
+
+
+def series(source: str, status: str, values: list[float]) -> KpResponse:
+    readings = [
+        KpReading(timestamp=T0 + timedelta(hours=3 * i), kp=kp, source=source, status=status)
+        for i, kp in enumerate(values)
+    ]
+    return KpResponse(readings=readings, fetched_at=T0)
+
+
+class KpScaleTest(unittest.TestCase):
+    def test_thirds_belong_to_their_class(self):
+        self.assertEqual([kp_class(v) for v in (4.333, 4.667, 5.0, 5.333, 5.667)], [4, 5, 5, 5, 6])
+
+    def test_g_scale_follows_noaa(self):
+        self.assertIsNone(kp_to_g_scale(4.333))
+        self.assertEqual(kp_to_g_scale(4.667), "G1")
+        self.assertEqual(kp_to_g_scale(8.667), "G4")  # "Kp = 8, including a 9-"
+        self.assertEqual(kp_to_g_scale(9.0), "G5")
+
+    def test_level_keys(self):
+        self.assertEqual(kp_to_color(0.0), "quiet")
+        self.assertEqual(kp_to_color(2.667), "unsettled")
+        self.assertEqual(kp_to_color(9.0), "extreme")
+
+    def test_thirds_notation(self):
+        values = (0.0, 0.333, 4.667, 5.0, 5.333, 8.667, 9.0)
+        self.assertEqual([kp_to_thirds(v) for v in values], ["0", "0+", "5−", "5", "5+", "9−", "9"])
+
+
+class NoaaParserTest(unittest.TestCase):
+    def test_object_format(self):
+        raw = [{"time_tag": "2026-11-30T15:00:00", "Kp": 1.67, "a_running": 6, "station_count": 8}]
+        (reading,) = parse_noaa(raw)
+        self.assertEqual(reading.timestamp, datetime(2026, 11, 30, 15, tzinfo=timezone.utc))
+        self.assertEqual((reading.kp, reading.source, reading.status), (1.67, "noaa", "estimated"))
+
+    def test_legacy_rows_and_missing_values(self):
+        raw = [
+            ["time_tag", "Kp", "a_running", "station_count"],
+            ["2024-05-10 18:00:00.000", "8.67", "300", "8"],
+            ["2024-05-10 21:00:00.000", "-1", "0", "0"],
+            ["2024-05-11 00:00:00.000", None, "0", "0"],
+        ]
+        self.assertEqual([r.kp for r in parse_noaa(raw)], [8.67])
+
+
+class MergeTest(unittest.TestCase):
+    def test_gfz_wins_and_noaa_fills_gaps(self):
+        gfz = series("gfz", "pre", [1.0, 2.0])
+        noaa = series("noaa", "estimated", [1.33, 2.33, 3.0])
+        merged = merge_readings(gfz, noaa, since=T0)
+        self.assertEqual([(r.source, r.kp) for r in merged], [("gfz", 1.0), ("gfz", 2.0), ("noaa", 3.0)])
+
+    def test_one_source_is_enough(self):
+        noaa = series("noaa", "estimated", [1.33, 2.33])
+        self.assertEqual(len(merge_readings(None, noaa, since=T0)), 2)
+
+    def test_readings_before_window_are_dropped(self):
+        gfz = series("gfz", "def", [1.0, 2.0, 3.0])
+        merged = merge_readings(gfz, None, since=T0 + timedelta(hours=1))
+        self.assertEqual([r.kp for r in merged], [2.0, 3.0])
+
+
+if __name__ == "__main__":
+    unittest.main()
