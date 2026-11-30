@@ -55,6 +55,34 @@
       </div>
     </section>
 
+    <section class="section" aria-labelledby="oval-title">
+      <div class="oval-layout">
+        <div class="oval-map">
+          <canvas id="oval-map" role="img" aria-label="Map of the auroral oval"></canvas>
+          <p class="chart-error" id="oval-error" hidden></p>
+        </div>
+        <div class="oval-text">
+          <h2 id="oval-title" data-i18n="ovalTitle">Auroral oval</h2>
+          <p class="oval-lead" data-i18n="ovalLead">Where NOAA's OVATION model expects aurora directly overhead, about an hour ahead, calculated from the solar wind at L1.</p>
+          <dl class="status-meta oval-meta">
+            <div><dt data-i18n="ovalValid">Valid for</dt><dd id="oval-valid">–</dd></div>
+            <div><dt data-i18n="ovalBased">Solar wind from</dt><dd id="oval-based">–</dd></div>
+            <div><dt data-i18n="ovalPeak">Highest probability</dt><dd id="oval-peak">–</dd></div>
+            <div><dt data-i18n="ovalGermany">Over central Germany</dt><dd id="oval-germany">–</dd></div>
+            <div><dt data-i18n="ovalSwarm">Measured by Swarm (ESA)</dt><dd id="oval-swarm">–</dd></div>
+          </dl>
+          <div class="oval-legend" aria-hidden="true">
+            <span data-i18n="ovalLegend">Probability</span>
+            <span class="steps"><i></i><i></i><i></i><i></i><i></i></span>
+            <span class="mono">5 · 10 · 20 · 35 · 50 %</span>
+            <span class="swarm-key" data-i18n="ovalSwarmKey">Swarm: measured edge, last 24 h</span>
+          </div>
+          <p class="note" data-i18n="ovalNote">The oval is centred on the geomagnetic pole, which lies towards northern Canada; that is why North America sees aurora further south than Europe. The values are for aurora directly overhead; low on the northern horizon it can be seen several hundred kilometres further south. Grey: night side, with the Sun more than 12° below the horizon. Dots: where ESA's Swarm satellites crossed the equatorward edge of the oval in the last 24 hours, derived from field-aligned currents (preliminary data, a few hours behind).</p>
+          <p class="note" id="swarm-credit" hidden></p>
+        </div>
+      </div>
+    </section>
+
     <section class="section" aria-labelledby="wind-title">
       <div class="section-head">
         <h2 id="wind-title" data-i18n="windTitle">Solar wind at L1</h2>
@@ -113,36 +141,21 @@
       <p class="note" data-i18n="chartNote">Times in UTC. Each bar is one three-hour interval; bars above the dashed line reach storm level. Hatched bars to the right of “now” are NOAA's forecast. Grey background: the Sun is more than 12° below the horizon in the middle of Germany, dark enough for aurora.</p>
     </section>
 
-    <section class="section" aria-labelledby="scale-title">
-      <h2 id="scale-title" data-i18n="scaleTitle">Aurora visibility by Kp level</h2>
-      <table class="scale">
-        <thead>
-          <tr>
-            <th scope="col" data-i18n="thKp">Kp</th>
-            <th scope="col" data-i18n="thLevel">Level</th>
-            <th scope="col" data-i18n="thReach">Aurora seen down to¹</th>
-            <th scope="col" data-i18n="thGermany">In Germany (47–55° N)</th>
-          </tr>
-        </thead>
-        <tbody id="scale-body"></tbody>
-      </table>
-      <p class="note" data-i18n="scaleNote">¹ Typical equatorward extent in geomagnetic latitude, from the NOAA Space Weather Scales. In Central Europe, geomagnetic latitude is a few degrees lower than geographic latitude. The Germany column is a rough guide: Kp is a global three-hour index, and darkness, clear skies and local substorm activity matter just as much.</p>
-    </section>
-
-    <section class="section" aria-labelledby="sat-title">
-      <h2 id="sat-title" data-i18n="satTitle">What geomagnetic storms mean for spacecraft</h2>
-      <table class="scale">
+    <section class="section" aria-labelledby="levels-title">
+      <h2 id="levels-title" data-i18n="levelsTitle">What the storm levels mean</h2>
+      <table class="scale levels">
         <thead>
           <tr>
             <th scope="col" data-i18n="thLevel">Level</th>
+            <th scope="col" data-i18n="thAurora">Aurora in Germany¹</th>
             <th scope="col" data-i18n="thSpacecraft">Spacecraft operations</th>
             <th scope="col" data-i18n="thNavigation">Navigation and radio</th>
           </tr>
         </thead>
-        <tbody id="sat-body"></tbody>
+        <tbody id="levels-body"></tbody>
       </table>
       <p class="callout" data-i18n-html="satExample"><strong>Example:</strong> In February 2022 a minor (G1) geomagnetic storm raised atmospheric drag at about 210 km altitude by up to 50 percent. 38 of the 49 Starlink satellites launched on 3 February never reached their operational orbit and re-entered (<a href="https://doi.org/10.1029/2022SW003193">Fang et al., 2022</a>).</p>
-      <p class="note" data-i18n="satNote">Effects as described in the NOAA Space Weather Scales. Higher drag matters most for satellites in low Earth orbit, while surface charging mainly affects spacecraft in higher orbits such as geostationary.</p>
+      <p class="note" data-i18n="levelsNote">¹ A rough guide for Germany (47–55° N); in small type, how far towards the equator the auroral oval typically reaches in geomagnetic latitude, after the NOAA Space Weather Scales. In Central Europe geomagnetic latitude is a few degrees lower than geographic latitude, and darkness, clear skies and local substorms matter as much as Kp. Below storm level (Kp 0–4) the aurora stays in the auroral zone. The effects on spacecraft and radio also follow the NOAA scales: higher drag matters most in low Earth orbit, surface charging mainly in higher orbits such as geostationary.</p>
     </section>
 
     <div class="section info-grid">
@@ -156,7 +169,7 @@
       <section class="prose" aria-labelledby="data-title">
         <h2 id="data-title" data-i18n="dataTitle">Data sources</h2>
         <p data-i18n-html="dataP1">Kp and Hp30 come from the <a href="https://kp.gfz.de/en/">GFZ Potsdam</a>, which produces the official Kp index. GFZ publishes preliminary values in near real time and replaces them with definitive values later.</p>
-        <p data-i18n-html="dataP2">If GFZ has not published an interval yet, the monitor falls back to the <a href="https://www.swpc.noaa.gov/products/planetary-k-index">estimated planetary Kp</a> from NOAA's Space Weather Prediction Center (SWPC). The Kp forecast and the real-time solar wind also come from SWPC. Hover over or tap a bar to see where its value comes from.</p>
+        <p data-i18n-html="dataP2">If GFZ has not published an interval yet, the monitor falls back to the <a href="https://www.swpc.noaa.gov/products/planetary-k-index">estimated planetary Kp</a> from NOAA's Space Weather Prediction Center (SWPC). The Kp forecast, the real-time solar wind and the OVATION aurora model also come from SWPC. Hover over or tap a bar to see where its value comes from.</p>
         <p data-i18n-html="dataP3">The server caches source data for a few minutes, and this page refreshes every three minutes. The JSON API behind it is documented at <a href="/docs">/docs</a>.</p>
       </section>
     </div>
@@ -165,7 +178,7 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p data-i18n-html="footerData">Kp and Hp30: <a href="https://kp.gfz.de/en/">GFZ German Research Centre for Geosciences</a> (<a href="https://doi.org/10.5880/Kp.0001">Matzka et al., 2021</a>; <a href="https://doi.org/10.22541/essoar.171838396.68563140/v1">Yamazaki et al., 2024</a>), licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Estimated Kp, forecast and solar wind: <a href="https://www.swpc.noaa.gov/">NOAA SWPC</a>.</p>
+      <p data-i18n-html="footerData">Kp and Hp30: <a href="https://kp.gfz.de/en/">GFZ German Research Centre for Geosciences</a> (<a href="https://doi.org/10.5880/Kp.0001">Matzka et al., 2021</a>; <a href="https://doi.org/10.22541/essoar.171838396.68563140/v1">Yamazaki et al., 2024</a>), licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Estimated Kp, forecast, solar wind and the OVATION aurora model: <a href="https://www.swpc.noaa.gov/">NOAA SWPC</a>. Swarm data provided by the European Space Agency (ESA) via <a href="https://vires.services/">VirES</a>. Coastlines: <a href="https://www.naturalearthdata.com/">Natural Earth</a>.</p>
       <p data-i18n-html="footerProject">Aurora hints are rough guides, not a forecast. Open source (MIT) on <a href="https://github.com/Erik4444/KP-Index">GitHub</a>.</p>
     </div>
   </footer>

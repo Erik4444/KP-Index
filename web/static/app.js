@@ -27,16 +27,8 @@ const STORM_LEVELS = LEVELS.slice(3);  // G1 … G5
 // NOAA's codes for the spacecraft at L1
 const SPACECRAFT = { SOLAR1: 'SOLAR-1 (NOAA)', ACE: 'ACE (NASA)', IMAP: 'IMAP (NASA)', DSCOVR: 'DSCOVR (NOAA)' };
 
-const SCALE = [
-  { level: 'quiet', kp: '0–2' },
-  { level: 'unsettled', kp: '3' },
-  { level: 'active', kp: '4' },
-  { level: 'minor', kp: '5', g: 'G1' },
-  { level: 'moderate', kp: '6', g: 'G2' },
-  { level: 'strong', kp: '7', g: 'G3' },
-  { level: 'severe', kp: '8, 9−', g: 'G4' },
-  { level: 'extreme', kp: '9', g: 'G5' },
-];
+// Kp classes per storm level; NOAA counts 9− as G4
+const STORM_KP = { minor: '5', moderate: '6', strong: '7', severe: '8, 9−', extreme: '9' };
 
 const STRINGS = {
   en: {
@@ -72,19 +64,13 @@ const STRINGS = {
       extreme: 'Extreme geomagnetic storm. The aurora may appear high in the sky, even overhead.',
     },
     reach: {
-      quiet: 'Auroral zone only',
-      unsettled: 'Auroral zone only',
-      active: 'Auroral zone only',
-      minor: 'High latitudes',
-      moderate: '≈ 55°',
-      strong: '≈ 50°',
-      severe: '≈ 45°',
-      extreme: '≈ 40°',
+      minor: 'Oval at high latitudes',
+      moderate: 'Oval down to ≈ 55° geomagnetic',
+      strong: 'Oval down to ≈ 50° geomagnetic',
+      severe: 'Oval down to ≈ 45° geomagnetic',
+      extreme: 'Oval down to ≈ 40° geomagnetic',
     },
     germany: {
-      quiet: 'Not visible',
-      unsettled: 'Not visible',
-      active: 'Not visible',
       minor: 'Coast only, low on the northern horizon (camera)',
       moderate: 'Northern Germany, low in the north',
       strong: 'Northern and central Germany',
@@ -108,8 +94,7 @@ const STRINGS = {
     },
     // Row labels when tables are shown as cards on small screens
     cardLabels: {
-      reach: 'Aurora down to¹',
-      germany: 'Germany',
+      aurora: 'Aurora in Germany¹',
       spacecraft: 'Spacecraft',
       navigation: 'Navigation and radio',
     },
@@ -132,6 +117,12 @@ const STRINGS = {
     errorUpdate: 'last update failed, retrying',
     errorHistory: 'The Kp history could not be loaded.',
     errorWind: 'Solar wind data could not be loaded.',
+    errorOval: 'The aurora map could not be loaded.',
+    mapGermany: 'Germany',
+    swarmEdge: (lat, sat, time) => `edge at ${lat}° geomagnetic · Swarm ${sat} · ${time} UTC`,
+    swarmCredit: year => `Swarm data provided by the European Space Agency (ESA). © ESA ${year}`,
+    ovalLabel: (time, peak, germany) =>
+      `Map of the northern hemisphere with the auroral oval forecast for ${time} UTC. Highest probability ${peak}, over central Germany ${germany}.`,
     chartLabel: (from, to, max, at) =>
       `Bar chart of Kp values from ${from} to ${to} UTC. Highest measured value: Kp ${max} (${at}).`,
     chartForecastLabel: (max) => ` NOAA forecast up to Kp ${max}.`,
@@ -170,19 +161,13 @@ const STRINGS = {
       extreme: 'Extremer geomagnetischer Sturm. Polarlicht kann hoch am Himmel stehen, sogar im Zenit.',
     },
     reach: {
-      quiet: 'Nur Polarlichtzone',
-      unsettled: 'Nur Polarlichtzone',
-      active: 'Nur Polarlichtzone',
-      minor: 'Hohe Breiten',
-      moderate: '≈ 55°',
-      strong: '≈ 50°',
-      severe: '≈ 45°',
-      extreme: '≈ 40°',
+      minor: 'Oval in hohen Breiten',
+      moderate: 'Oval bis ≈ 55° geomagnetisch',
+      strong: 'Oval bis ≈ 50° geomagnetisch',
+      severe: 'Oval bis ≈ 45° geomagnetisch',
+      extreme: 'Oval bis ≈ 40° geomagnetisch',
     },
     germany: {
-      quiet: 'Nicht sichtbar',
-      unsettled: 'Nicht sichtbar',
-      active: 'Nicht sichtbar',
       minor: 'Nur an der Küste, tief am Nordhorizont (Kamera)',
       moderate: 'Norddeutschland, tief im Norden',
       strong: 'Nord- und Mitteldeutschland',
@@ -204,8 +189,7 @@ const STRINGS = {
       extreme: 'Kurzwellenfunk vielerorts ein bis zwei Tage womöglich unmöglich; Satellitennavigation tagelang beeinträchtigt',
     },
     cardLabels: {
-      reach: 'Polarlicht bis¹',
-      germany: 'Deutschland',
+      aurora: 'Polarlicht in Deutschland¹',
       spacecraft: 'Raumfahrzeuge',
       navigation: 'Navigation und Funk',
     },
@@ -228,6 +212,12 @@ const STRINGS = {
     errorUpdate: 'letzte Aktualisierung fehlgeschlagen, neuer Versuch folgt',
     errorHistory: 'Der Kp-Verlauf konnte nicht geladen werden.',
     errorWind: 'Die Sonnenwind-Daten konnten nicht geladen werden.',
+    errorOval: 'Die Polarlicht-Karte konnte nicht geladen werden.',
+    mapGermany: 'Deutschland',
+    swarmEdge: (lat, sat, time) => `Rand bei ${lat}° geomagnetisch · Swarm ${sat} · ${time} UTC`,
+    swarmCredit: year => `Swarm-Daten bereitgestellt von der Europäischen Weltraumorganisation (ESA). © ESA ${year}`,
+    ovalLabel: (time, peak, germany) =>
+      `Karte der Nordhalbkugel mit dem Polarlichtoval, Vorhersage für ${time} UTC. Höchste Wahrscheinlichkeit ${peak}, über Mitteldeutschland ${germany}.`,
     chartLabel: (from, to, max, at) =>
       `Balkendiagramm der Kp-Werte von ${from} bis ${to} UTC. Höchster gemessener Wert: Kp ${max} (${at}).`,
     chartForecastLabel: (max) => ` NOAA-Prognose bis Kp ${max}.`,
@@ -242,6 +232,16 @@ const STRINGS = {
       metaUpdated: 'Abgerufen',
       metaHp30: 'Hp30 (30 Min.)',
       metaForecast: 'Prognose, nächste 24 Std.',
+      ovalTitle: 'Polarlichtoval',
+      ovalLead: 'Wo das OVATION-Modell der NOAA in etwa einer Stunde Polarlicht direkt über dem Beobachter erwartet, berechnet aus dem Sonnenwind bei L1.',
+      ovalValid: 'Gültig für',
+      ovalBased: 'Sonnenwind von',
+      ovalPeak: 'Höchste Wahrscheinlichkeit',
+      ovalGermany: 'Über Mitteldeutschland',
+      ovalLegend: 'Wahrscheinlichkeit',
+      ovalSwarm: 'Gemessen von Swarm (ESA)',
+      ovalSwarmKey: 'Swarm: gemessener Rand, letzte 24 Std.',
+      ovalNote: 'Das Oval liegt um den geomagnetischen Pol, der Richtung Nordkanada verschoben ist; deshalb sieht man in Nordamerika Polarlicht weiter südlich als in Europa. Die Werte gelten für Polarlicht direkt über dem Kopf; tief am Nordhorizont ist es auch mehrere hundert Kilometer weiter südlich zu sehen. Grau: Nachtseite, die Sonne steht mehr als 12° unter dem Horizont. Punkte: Hier haben die ESA-Satelliten Swarm in den letzten 24 Stunden den äquatorseitigen Rand des Ovals überflogen, abgeleitet aus feldlinienparallelen Strömen (vorläufige Daten, einige Stunden Verzug).',
       windTitle: 'Sonnenwind bei L1',
       windSpeed: 'Geschwindigkeit',
       windDensity: 'Dichte',
@@ -261,26 +261,22 @@ const STRINGS = {
       legendHp30: 'Hp30 (30 Min.)',
       legendNight: 'Dunkel in Mitteldeutschland',
       chartNote: 'Zeiten in UTC. Jeder Balken ist ein Drei-Stunden-Intervall; Balken über der gestrichelten Linie erreichen Sturmstärke. Schraffierte Balken rechts von „jetzt“ sind die Prognose der NOAA. Grau hinterlegt: In der Mitte Deutschlands steht die Sonne mehr als 12° unter dem Horizont, dunkel genug für Polarlicht.',
-      scaleTitle: 'Polarlicht-Sichtbarkeit nach Kp-Stufe',
-      thKp: 'Kp',
+      levelsTitle: 'Was die Sturmstufen bedeuten',
       thLevel: 'Stufe',
-      thReach: 'Polarlicht bis etwa¹',
-      thGermany: 'In Deutschland (47–55° N)',
-      scaleNote: '¹ Typische Ausdehnung Richtung Äquator in geomagnetischer Breite, nach den NOAA Space Weather Scales. In Mitteleuropa liegt die geomagnetische Breite einige Grad unter der geografischen. Die Spalte zu Deutschland ist nur ein grober Anhaltspunkt: Kp ist ein globaler Drei-Stunden-Index, und Dunkelheit, klarer Himmel und lokale Substürme zählen genauso.',
-      satTitle: 'Was geomagnetische Stürme für Raumfahrzeuge bedeuten',
+      thAurora: 'Polarlicht in Deutschland¹',
       thSpacecraft: 'Satellitenbetrieb',
       thNavigation: 'Navigation und Funk',
       satExample: '<strong>Beispiel:</strong> Im Februar 2022 erhöhte ein kleiner geomagnetischer Sturm (G1) den Luftwiderstand in rund 210 km Höhe um bis zu 50 Prozent. 38 der 49 am 3. Februar gestarteten Starlink-Satelliten erreichten ihre Zielbahn nie und verglühten (<a href="https://doi.org/10.1029/2022SW003193">Fang et al., 2022</a>).',
-      satNote: 'Auswirkungen nach den NOAA Space Weather Scales. Mehr Luftwiderstand trifft vor allem Satelliten im niedrigen Erdorbit, Oberflächenaufladung vor allem Raumfahrzeuge in höheren Bahnen wie der geostationären.',
+      levelsNote: '¹ Grober Anhaltspunkt für Deutschland (47–55° N); klein darunter, wie weit das Polarlichtoval typischerweise Richtung Äquator reicht, in geomagnetischer Breite nach den NOAA Space Weather Scales. In Mitteleuropa liegt die geomagnetische Breite einige Grad unter der geografischen, und Dunkelheit, klarer Himmel und lokale Substürme zählen genauso wie Kp. Unterhalb der Sturmstufen (Kp 0–4) bleibt das Polarlicht in der Polarlichtzone. Auch die Folgen für Raumfahrt und Funk folgen den NOAA-Skalen: Mehr Luftwiderstand trifft vor allem den niedrigen Erdorbit, Oberflächenaufladung vor allem höhere Bahnen wie die geostationäre.',
       aboutTitle: 'Was ist der Kp-Index?',
       aboutP1: 'Der Kp-Index ist das Standardmaß für die globale geomagnetische Aktivität. Für jedes Drei-Stunden-Intervall (00–03 UTC, 03–06 UTC, …) fasst er die Störung des Erdmagnetfelds an 13 Observatorien weltweit in einer Zahl zusammen, auf einer quasi-logarithmischen Skala von 0 (ruhig) bis 9 (extremer Sturm). Angegeben wird in Dritteln: 5− = 4,67, 5o = 5,00, 5+ = 5,33.',
       aboutP2: 'Ab Kp 5 spricht die NOAA von einem geomagnetischen Sturm (G1–G5). Je stärker der Sturm, desto weiter dehnt sich das Polarlichtoval von den Polargebieten Richtung Äquator aus. Deshalb ist Kp ein verbreiteter Anhaltspunkt für Polarlicht-Chancen in mittleren Breiten. Der Name steht für „planetarische Kennziffer“.',
       aboutP3: 'Hp30 ist das halbstündliche Gegenstück des GFZ zu Kp: ähnlich hergeleitet, aber alle 30 Minuten und ohne Obergrenze bei 9. Er zeigt deshalb kurze Aktivitätsschübe und die Spitzen extremer Stürme, die der Drei-Stunden-Wert Kp glättet.',
       dataTitle: 'Datenquellen',
       dataP1: 'Kp und Hp30 kommen vom <a href="https://kp.gfz.de/">GFZ Potsdam</a>, das den offiziellen Kp-Index erstellt. Das GFZ veröffentlicht vorläufige Werte nahezu in Echtzeit und ersetzt sie später durch endgültige.',
-      dataP2: 'Hat das GFZ ein Intervall noch nicht veröffentlicht, greift der Monitor auf den <a href="https://www.swpc.noaa.gov/products/planetary-k-index">geschätzten planetaren Kp</a> des Space Weather Prediction Center (SWPC) der NOAA zurück. Auch die Kp-Prognose und der Echtzeit-Sonnenwind stammen vom SWPC. Ein Fingertipp oder Mauszeiger auf einem Balken zeigt, woher sein Wert stammt.',
+      dataP2: 'Hat das GFZ ein Intervall noch nicht veröffentlicht, greift der Monitor auf den <a href="https://www.swpc.noaa.gov/products/planetary-k-index">geschätzten planetaren Kp</a> des Space Weather Prediction Center (SWPC) der NOAA zurück. Auch die Kp-Prognose, der Echtzeit-Sonnenwind und das Polarlicht-Modell OVATION stammen vom SWPC. Ein Fingertipp oder Mauszeiger auf einem Balken zeigt, woher sein Wert stammt.',
       dataP3: 'Der Server hält die Quelldaten einige Minuten im Cache, die Seite aktualisiert sich alle drei Minuten. Die JSON-API dahinter ist unter <a href="/docs">/docs</a> dokumentiert.',
-      footerData: 'Kp und Hp30: <a href="https://kp.gfz.de/">GFZ German Research Centre for Geosciences</a> (<a href="https://doi.org/10.5880/Kp.0001">Matzka et al., 2021</a>; <a href="https://doi.org/10.22541/essoar.171838396.68563140/v1">Yamazaki et al., 2024</a>), Lizenz <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>. Geschätzter Kp, Prognose und Sonnenwind: <a href="https://www.swpc.noaa.gov/">NOAA SWPC</a>.',
+      footerData: 'Kp und Hp30: <a href="https://kp.gfz.de/">GFZ German Research Centre for Geosciences</a> (<a href="https://doi.org/10.5880/Kp.0001">Matzka et al., 2021</a>; <a href="https://doi.org/10.22541/essoar.171838396.68563140/v1">Yamazaki et al., 2024</a>), Lizenz <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>. Geschätzter Kp, Prognose, Sonnenwind und Polarlicht-Modell OVATION: <a href="https://www.swpc.noaa.gov/">NOAA SWPC</a>. Swarm-Daten bereitgestellt von der Europäischen Weltraumorganisation (ESA) über <a href="https://vires.services/">VirES</a>. Küstenlinien: <a href="https://www.naturalearthdata.com/">Natural Earth</a>.',
       footerProject: 'Die Polarlicht-Hinweise sind grobe Anhaltspunkte, keine Vorhersage. Open Source (MIT) auf <a href="https://github.com/Erik4444/KP-Index">GitHub</a>.',
     },
   },
@@ -401,18 +397,11 @@ function applyLanguage() {
 }
 
 function buildTables() {
-  const now = `<span class="now">${T.now}</span>`;
-  $('scale-body').innerHTML = SCALE.map(({ level, kp, g }) => `
+  $('levels-body').innerHTML = STORM_LEVELS.map((level, i) => `
     <tr class="lvl-${level}" data-level="${level}">
-      <td class="col-kp"><span class="swatch" aria-hidden="true"></span>${kp}</td>
-      <td class="col-level">${g ? `<strong>${g}</strong> · ` : ''}${T.levels[level]}${now}</td>
-      <td data-label="${T.cardLabels.reach}">${T.reach[level]}</td>
-      <td data-label="${T.cardLabels.germany}">${T.germany[level]}</td>
-    </tr>`).join('');
-
-  $('sat-body').innerHTML = STORM_LEVELS.map((level, i) => `
-    <tr class="lvl-${level}" data-level="${level}">
-      <td class="col-level"><strong>G${i + 1}</strong> · ${T.levels[level]}${now}</td>
+      <td class="col-level"><strong>G${i + 1}</strong> · ${T.levels[level]}<span class="now">${T.now}</span>
+        <span class="sub mono">Kp ${STORM_KP[level]}</span></td>
+      <td data-label="${T.cardLabels.aurora}">${T.germany[level]}<span class="sub">${T.reach[level]}</span></td>
       <td data-label="${T.cardLabels.spacecraft}">${T.spacecraft[level]}</td>
       <td data-label="${T.cardLabels.navigation}">${T.navigation[level]}</td>
     </tr>`).join('');
@@ -556,6 +545,253 @@ async function updateSolarWind() {
   }
 }
 
+// ─── Aurora oval map ──────────────────────────────────────────────────────────
+
+// Polar map of the northern hemisphere down to this latitude, with 10° E pointing
+// down so that Europe sits at the bottom (azimuthal equidistant projection)
+const MAP_EDGE_LAT = 35;
+const MAP_CENTER_LON = 10;
+// Probability bands of the oval (%) and their opacity; the legend in index.html matches
+const OVAL_BANDS = [[5, 0.18], [10, 0.32], [20, 0.5], [35, 0.7], [50, 0.9]];
+
+let land = null;
+let oval = null;
+let swarm = null;
+
+// Latest Swarm edge on the night side (magnetic local time 18–06), where aurora can be seen
+function latestNightEdge() {
+  const night = (swarm?.points ?? []).filter(p => p.mlt >= 18 || p.mlt < 6);
+  return night.at(-1) ?? null;
+}
+
+function mapProjection(size) {
+  const radius = size / 2 - 1;
+  const center = size / 2;
+  return (lon, lat) => {
+    const r = ((90 - lat) / (90 - MAP_EDGE_LAT)) * radius;
+    const angle = ((lon - MAP_CENTER_LON) * Math.PI) / 180;
+    return [center + r * Math.sin(angle), center + r * Math.cos(angle)];
+  };
+}
+
+// Night side as an image in device pixels: each pixel is projected back to
+// latitude and longitude and shaded when the Sun is below the darkness threshold
+function nightLayer(px, validAt) {
+  const layer = document.createElement('canvas');
+  layer.width = layer.height = px;
+  const g = layer.getContext('2d');
+  const image = g.createImageData(px, px);
+  const [r, gr, b] = [1, 3, 5].map(i => parseInt(cssVar('--bg-raised').slice(i, i + 2), 16));
+  const { declination, hourAngle0 } = sunPosition(validAt);
+  const sinDec = Math.sin(declination);
+  const cosDec = Math.cos(declination);
+  const threshold = Math.sin(DARK_SUN_ELEVATION * RAD);
+  const center = px / 2;
+  const radius = px / 2;
+  for (let y = 0; y < px; y++) {
+    for (let x = 0; x < px; x++) {
+      const dx = x + 0.5 - center;
+      const dy = y + 0.5 - center;
+      const distance = Math.sqrt(dx * dx + dy * dy) / radius;
+      if (distance > 1) continue;
+      const lat = (90 - distance * (90 - MAP_EDGE_LAT)) * RAD;
+      const lon = Math.atan2(dx, dy) + MAP_CENTER_LON * RAD;
+      const sinElevation = Math.sin(lat) * sinDec + Math.cos(lat) * cosDec * Math.cos(hourAngle0 + lon);
+      if (sinElevation < threshold) {
+        const i = (y * px + x) * 4;
+        image.data[i] = r;
+        image.data[i + 1] = gr;
+        image.data[i + 2] = b;
+        image.data[i + 3] = 255;
+      }
+    }
+  }
+  g.putImageData(image, 0, 0);
+  return layer;
+}
+
+// Adds a lon/lat rectangle to the current path
+function addCell(ctx, project, lon, lat, dLon, dLat) {
+  const corners = [[lon, lat], [lon + dLon, lat], [lon + dLon, lat + dLat], [lon, lat + dLat]];
+  corners.forEach(([a, b], i) => {
+    const [x, y] = project(a, b);
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.closePath();
+}
+
+function renderOvalMap() {
+  const canvas = $('oval-map');
+  const size = canvas.clientWidth;
+  if (!oval || !land || !size) return;
+
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = canvas.height = Math.round(size * ratio);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  const project = mapProjection(size);
+  const center = size / 2;
+  const radius = size / 2 - 1;
+  const rAt = lat => ((90 - lat) / (90 - MAP_EDGE_LAT)) * radius;
+  const mono = cssVar('--font-mono');
+
+  ctx.clearRect(0, 0, size, size);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(center, center, radius, 0, 2 * Math.PI);
+  ctx.clip();
+  ctx.fillStyle = cssVar('--bg');
+  ctx.fillRect(0, 0, size, size);
+
+  // Night side at the time the forecast is valid for, same threshold as in the chart
+  ctx.drawImage(nightLayer(canvas.width, Date.parse(oval.forecast_for)), 0, 0, size, size);
+
+  // Oval: one path per probability band, so neighbouring cells merge without seams
+  const aurora = cssVar('--aurora');
+  OVAL_BANDS.forEach(([from, opacity], i) => {
+    const to = OVAL_BANDS[i + 1]?.[0] ?? Infinity;
+    ctx.beginPath();
+    for (const [lon, lat, p] of oval.points) {
+      if (p >= from && p < to && lat >= MAP_EDGE_LAT - 1) addCell(ctx, project, lon - 0.5, lat - 0.5, 1, 1);
+    }
+    ctx.fillStyle = withAlpha(aurora, opacity);
+    ctx.fill();
+  });
+
+  // Graticule: latitude circles every 10°, meridians every 30°
+  ctx.strokeStyle = cssVar('--border-strong');
+  ctx.lineWidth = 0.75;
+  ctx.setLineDash([2, 3]);
+  for (let lat = 40; lat < 90; lat += 10) {
+    ctx.beginPath();
+    ctx.arc(center, center, rAt(lat), 0, 2 * Math.PI);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.strokeStyle = cssVar('--border');
+  for (let lon = 0; lon < 360; lon += 30) {
+    const [x, y] = project(lon, MAP_EDGE_LAT);
+    ctx.beginPath();
+    ctx.moveTo(center, center);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+  }
+
+  // Coastlines as fine contours
+  ctx.strokeStyle = withAlpha(cssVar('--text'), 0.7);
+  ctx.lineWidth = 0.7;
+  ctx.lineJoin = 'round';
+  for (const ring of land.rings) {
+    ctx.beginPath();
+    for (let i = 0; i < ring.length; i += 2) {
+      const [x, y] = project(ring[i], ring[i + 1]);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  // Swarm: measured equatorward edges, the latest one on the night side ringed
+  const edges = (swarm?.points ?? []).filter(p => p.lat >= MAP_EDGE_LAT);
+  ctx.fillStyle = cssVar('--text');
+  ctx.strokeStyle = cssVar('--bg');
+  ctx.lineWidth = 1.5;
+  for (const p of edges) {
+    const [x, y] = project(p.lon, p.lat);
+    ctx.beginPath();
+    ctx.arc(x, y, 2.5, 0, 2 * Math.PI);
+    ctx.stroke();
+    ctx.fill();
+  }
+  const latest = latestNightEdge();
+  if (latest && latest.lat >= MAP_EDGE_LAT) {
+    const [x, y] = project(latest.lon, latest.lat);
+    ctx.strokeStyle = cssVar('--text');
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.arc(x, y, 6, 0, 2 * Math.PI);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Outer edge, latitude labels on the Atlantic side, Germany marker
+  ctx.strokeStyle = cssVar('--text');
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(center, center, radius, 0, 2 * Math.PI);
+  ctx.stroke();
+
+  ctx.font = `10px ${mono}`;
+  ctx.fillStyle = cssVar('--text-muted');
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let lat = 40; lat < 90; lat += 10) {
+    const [x, y] = project(-40, lat);
+    ctx.fillText(`${lat}°`, x, y);
+  }
+
+  const [gx, gy] = project(GERMANY.lon, GERMANY.lat);
+  ctx.fillStyle = cssVar('--accent');
+  ctx.beginPath();
+  ctx.arc(gx, gy, 3.5, 0, 2 * Math.PI);
+  ctx.fill();
+  ctx.font = `11px ${mono}`;
+  ctx.fillStyle = cssVar('--text');
+  ctx.textAlign = 'left';
+  ctx.fillText(T.mapGermany, gx + 8, gy + 1);
+}
+
+function renderOvalText() {
+  const percent = new Intl.NumberFormat(T.locale, { style: 'percent', maximumFractionDigits: 0 });
+  const peak = oval.points.reduce((max, [, , p]) => Math.max(max, p), 0);
+  // OVATION cells around the middle of Germany (lon is 0–359 in the data)
+  const germany = oval.points
+    .filter(([lon, lat]) => lat >= GERMANY.lat - 1 && lat <= GERMANY.lat + 1 && Math.abs(lon - GERMANY.lon) <= 2)
+    .reduce((max, [, , p]) => Math.max(max, p), 0);
+  const validFor = fmt.dateTime.format(new Date(oval.forecast_for));
+
+  $('oval-valid').textContent = `${validFor} UTC`;
+  $('oval-based').textContent = `${fmt.time.format(new Date(oval.observed_at))} UTC`;
+  $('oval-peak').textContent = percent.format(peak / 100);
+  $('oval-germany').textContent = percent.format(germany / 100);
+  $('oval-map').setAttribute('aria-label', T.ovalLabel(validFor, percent.format(peak / 100), percent.format(germany / 100)));
+
+  const edge = latestNightEdge();
+  $('oval-swarm').textContent = edge
+    ? T.swarmEdge(fmt.tenth.format(edge.qd_lat), edge.satellite, fmt.time.format(new Date(edge.timestamp)))
+    : '–';
+  // ESA's terms ask for this credit wherever Swarm data are shown
+  $('swarm-credit').textContent = T.swarmCredit(new Date().getUTCFullYear());
+  $('swarm-credit').hidden = !swarm;
+}
+
+async function updateOval() {
+  try {
+    const [data, coastlines, edges] = await Promise.all([
+      getJson('/api/aurora/oval'),
+      land ? Promise.resolve(land) : getJson('/static/data/land.json'),
+      // Swarm is a bonus layer: without it the map still shows the model
+      getJson('/api/swarm/oval').catch(err => {
+        console.warn('Swarm data unavailable:', err);
+        return swarm;
+      }),
+    ]);
+    oval = data;
+    land = coastlines;
+    swarm = edges;
+    $('oval-error').hidden = true;
+    renderOvalText();
+    renderOvalMap();
+  } catch (err) {
+    console.error('Failed to load the aurora map:', err);
+    if (!oval) {
+      $('oval-error').textContent = T.errorOval;
+      $('oval-error').hidden = false;
+    }
+  }
+}
+
 // ─── Chart ────────────────────────────────────────────────────────────────────
 
 // Dashed line at storm level, drawn behind the bars
@@ -600,19 +836,27 @@ const nowLine = {
 
 // Sun elevation in degrees, low-precision formula of the Astronomical Almanac
 // (good to a fraction of a degree, plenty for shading nights)
-function sunElevation(ms, latDeg, lonDeg) {
-  const rad = Math.PI / 180;
+const RAD = Math.PI / 180;
+
+// Declination of the Sun and the hour angle at longitude 0, both in radians
+function sunPosition(ms) {
   const d = ms / 86_400_000 - 10_957.5;  // days since J2000.0
-  const g = (357.529 + 0.98560028 * d) * rad;
-  const lambda = (280.459 + 0.98564736 * d + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * rad;
-  const epsilon = (23.439 - 0.00000036 * d) * rad;
+  const g = (357.529 + 0.98560028 * d) * RAD;
+  const lambda = (280.459 + 0.98564736 * d + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * RAD;
+  const epsilon = (23.439 - 0.00000036 * d) * RAD;
   const rightAscension = Math.atan2(Math.cos(epsilon) * Math.sin(lambda), Math.cos(lambda));
-  const declination = Math.asin(Math.sin(epsilon) * Math.sin(lambda));
-  const hourAngle = (280.46061837 + 360.98564736629 * d + lonDeg) * rad - rightAscension;
-  const lat = latDeg * rad;
+  return {
+    declination: Math.asin(Math.sin(epsilon) * Math.sin(lambda)),
+    hourAngle0: (280.46061837 + 360.98564736629 * d) * RAD - rightAscension,
+  };
+}
+
+function sunElevation(ms, latDeg, lonDeg) {
+  const { declination, hourAngle0 } = sunPosition(ms);
+  const lat = latDeg * RAD;
   return Math.asin(
-    Math.sin(lat) * Math.sin(declination) + Math.cos(lat) * Math.cos(declination) * Math.cos(hourAngle),
-  ) / rad;
+    Math.sin(lat) * Math.sin(declination) + Math.cos(lat) * Math.cos(declination) * Math.cos(hourAngle0 + lonDeg * RAD),
+  ) / RAD;
 }
 
 // Time spans in which it is dark in central Germany, sampled every 10 minutes
@@ -965,12 +1209,16 @@ document.querySelectorAll('button.key').forEach(button => {
   });
 });
 
+// Redraw the map at its new size; the canvas is drawn in device pixels
+new ResizeObserver(() => requestAnimationFrame(renderOvalMap)).observe($('oval-map'));
+
 narrowScreen.addEventListener('change', () => {
   if (chartData.kp.length) renderChart();
 });
 
 function refresh() {
   updateCurrent();
+  updateOval();
   updateChart();
   updateSolarWind();
 }

@@ -5,10 +5,18 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from kp.client import fetch_hp30, fetch_merged, fetch_noaa_forecast, fetch_solar_wind
+from kp.client import (
+    fetch_hp30,
+    fetch_merged,
+    fetch_noaa_forecast,
+    fetch_ovation,
+    fetch_solar_wind,
+    fetch_swarm_oval,
+)
 from kp.models import (
     kp_class,
     kp_to_aurora_text,
@@ -28,7 +36,8 @@ KP_INTERVAL = timedelta(hours=3)
 async def lifespan(app: FastAPI):
     # Pre-warm the caches so the first page view is not cold; failures surface on request
     await asyncio.gather(
-        fetch_merged(days_back=7), fetch_noaa_forecast(), fetch_solar_wind(), return_exceptions=True
+        fetch_merged(days_back=7), fetch_noaa_forecast(), fetch_solar_wind(), fetch_ovation(),
+        return_exceptions=True,
     )
     yield
 
@@ -41,6 +50,8 @@ app = FastAPI(
     ),
     lifespan=lifespan,
 )
+# The aurora map and the history endpoints return tens of KB of JSON
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 
 async def _load(fetch, *args):
@@ -150,6 +161,31 @@ async def get_solar_wind():
     return {
         "source": data.source,
         "samples": [s.model_dump(mode="json") for s in data.samples],
+        "fetched_at": data.fetched_at.isoformat(),
+    }
+
+
+@app.get("/api/aurora/oval")
+async def get_aurora_oval():
+    """NOAA OVATION model for the northern hemisphere: aurora probability per 1° cell, about an hour ahead."""
+    data = await _load(fetch_ovation)
+    return {
+        "observed_at": data.observed_at.isoformat(),
+        "forecast_for": data.forecast_for.isoformat(),
+        "points": data.points,
+        "fetched_at": data.fetched_at.isoformat(),
+    }
+
+
+# Swarm data stay out of the public API docs: ESA's terms allow passing them on only
+# to users who accept the terms themselves, so the endpoint just feeds the page
+@app.get("/api/swarm/oval", include_in_schema=False)
+async def get_swarm_oval():
+    """Equatorward edges of the northern auroral oval measured by ESA's Swarm satellites."""
+    data = await _load(fetch_swarm_oval)
+    return {
+        "points": [p.model_dump(mode="json") for p in data.points],
+        "data_until": {sat: t.isoformat() for sat, t in data.data_until.items()},
         "fetched_at": data.fetched_at.isoformat(),
     }
 

@@ -1,7 +1,14 @@
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from kp.client import aggregate_solar_wind, merge_readings, parse_noaa, parse_noaa_forecast
+from kp.client import (
+    aggregate_solar_wind,
+    merge_readings,
+    parse_noaa,
+    parse_noaa_forecast,
+    parse_ovation,
+    parse_swarm_boundaries,
+)
 from kp.models import KpReading, KpResponse, kp_class, kp_to_color, kp_to_g_scale, kp_to_thirds
 
 T0 = datetime(2026, 11, 30, 12, tzinfo=timezone.utc)
@@ -114,6 +121,32 @@ class SolarWindTest(unittest.TestCase):
             "garbage",
         ]
         self.assertEqual(aggregate_solar_wind(wind, [], since=datetime(2026, 11, 30, 20, tzinfo=timezone.utc)), (None, []))
+
+
+class OvationParserTest(unittest.TestCase):
+    def test_keeps_northern_cells_above_zero(self):
+        raw = {
+            "Observation Time": "2026-11-30T22:13:00Z",
+            "Forecast Time": "2026-11-30T23:27:00Z",
+            "coordinates": [[0, -70, 30], [10, 29, 5], [10, 30, 0], [10, 65, 12], [359, 90, 3], ["x", 70, 2]],
+        }
+        observed, forecast, points = parse_ovation(raw)
+        self.assertEqual(observed, datetime(2026, 11, 30, 22, 13, tzinfo=timezone.utc))
+        self.assertEqual(forecast - observed, timedelta(minutes=74))
+        self.assertEqual(points, [(10, 65, 12), (359, 90, 3)])
+
+
+class SwarmParserTest(unittest.TestCase):
+    def test_keeps_equatorward_northern_edges(self):
+        rows = [
+            ["2026-11-30T13:25:49.500Z", 70.09, 90.95, 66.31, 19.97, 1],
+            ["2026-11-30T13:27:53.500Z", 78.0, 95.71, 73.64, 20.31, 2],
+            ["2026-11-30T14:16:44.500Z", -86.51, -59.31, -71.64, 10.8, 1],
+            ["broken"],
+        ]
+        (point,) = parse_swarm_boundaries(rows, "A")
+        self.assertEqual(point.timestamp, datetime(2026, 11, 30, 13, 25, 49, 500000, tzinfo=timezone.utc))
+        self.assertEqual((point.satellite, point.qd_lat, point.mlt), ("A", 66.31, 19.97))
 
 
 if __name__ == "__main__":

@@ -7,8 +7,18 @@ from statistics import fmean
 
 import httpx
 
-from .cache import forecast_cache, gfz_cache, noaa_cache, solar_wind_cache
-from .models import IndexSeries, IndexValue, KpReading, KpResponse, SolarWind, SolarWindSample
+from .cache import forecast_cache, gfz_cache, noaa_cache, ovation_cache, solar_wind_cache, swarm_cache
+from .models import (
+    AuroraOval,
+    IndexSeries,
+    IndexValue,
+    KpReading,
+    KpResponse,
+    SolarWind,
+    SolarWindSample,
+    SwarmBoundary,
+    SwarmOval,
+)
 
 log = logging.getLogger("kp.client")
 
@@ -17,6 +27,10 @@ NOAA_URL = "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json"
 NOAA_FORECAST_URL = "https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json"
 RTSW_WIND_URL = "https://services.swpc.noaa.gov/json/rtsw/rtsw_wind_1m.json"
 RTSW_MAG_URL = "https://services.swpc.noaa.gov/json/rtsw/rtsw_mag_1m.json"
+OVATION_URL = "https://services.swpc.noaa.gov/json/ovation_aurora_latest.json"
+# ESA Swarm via VirES; the HAPI endpoint needs no token
+VIRES_HAPI_URL = "https://vires.services/hapi"
+SWARM_SATELLITES = ("A", "B", "C")
 
 _client: httpx.AsyncClient | None = None
 
@@ -277,4 +291,121 @@ async def fetch_solar_wind(hours: int = 6) -> SolarWind:
     )
     result = SolarWind(source=source, samples=samples, fetched_at=datetime.now(timezone.utc))
     solar_wind_cache.set(cache_key, result)
+    return result
+
+
+def parse_ovation(raw: dict, min_lat: int = 30) -> tuple[datetime, datetime, list[tuple[int, int, int]]]:
+    """Northern-hemisphere cells of NOAA's OVATION aurora model with a probability above zero.
+
+    The product is a 1° grid of [longitude, latitude, probability %] for the whole globe.
+    """
+    points = []
+    for cell in raw["coordinates"]:
+        try:
+            lon, lat, probability = (int(round(float(v))) for v in cell[:3])
+        except (TypeError, ValueError):
+            continue
+        if lat >= min_lat and probability > 0:
+            points.append((lon % 360, lat, probability))
+    return _parse_time(raw["Observation Time"]), _parse_time(raw["Forecast Time"]), points
+
+
+async def fetch_ovation() -> AuroraOval:
+    """NOAA SWPC's OVATION model: probability of aurora overhead, about an hour ahead."""
+    cached = ovation_cache.get("ovation")
+    if cached:
+        return cached
+
+    client = await _get_client()
+    response = await client.get(OVATION_URL)
+    response.raise_for_status()
+
+    observed_at, forecast_for, points = await asyncio.to_thread(lambda: parse_ovation(json.loads(response.content)))
+    result = AuroraOval(
+        observed_at=observed_at, forecast_for=forecast_for, points=points, fetched_at=datetime.now(timezone.utc)
+    )
+    ovation_cache.set("ovation", result)
+    return result
+
+
+def parse_swarm_boundaries(rows: list, satellite: str) -> list[SwarmBoundary]:
+    """Equatorward edges of the northern auroral oval from Swarm's AOB product.
+
+    Rows are [time, Latitude, Longitude, Latitude_QD, MLT_QD, Boundary_Flag];
+    flag 1 marks the equatorward boundary, 2 the poleward one.
+    """
+    points = []
+    for row in rows:
+        try:
+            time_tag, lat, lon, qd_lat, mlt, flag = row[:6]
+            if int(flag) != 1 or float(qd_lat) <= 0:
+                continue
+            points.append(
+                SwarmBoundary(
+                    timestamp=_parse_time(time_tag),
+                    satellite=satellite,
+                    lat=round(float(lat), 2),
+                    lon=round(float(lon), 2),
+                    qd_lat=round(float(qd_lat), 2),
+                    mlt=round(float(mlt), 2),
+                )
+            )
+        except (TypeError, ValueError, AttributeError):
+            continue
+    return points
+
+
+async def _fetch_swarm_satellite(satellite: str, hours: int) -> tuple[datetime, list[SwarmBoundary]]:
+    dataset = f"SW_FAST_AOB{satellite}FAC_2F"
+    client = await _get_client()
+    info = await client.get(f"{VIRES_HAPI_URL}/info", params={"dataset": dataset})
+    info.raise_for_status()
+    meta = info.json()
+    # VirES rejects a stop time after the newest record, so ask up to exactly that
+    stop = _parse_time(meta["stopDate"])
+    start = max(_parse_time(meta["startDate"]), stop - timedelta(hours=hours))
+    response = await client.get(
+        f"{VIRES_HAPI_URL}/data",
+        params={
+            "dataset": dataset,
+            "start": start.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "stop": meta["stopDate"],
+            "parameters": "Latitude,Longitude,Latitude_QD,MLT_QD,Boundary_Flag",
+            "format": "json",
+        },
+    )
+    response.raise_for_status()
+    return stop, parse_swarm_boundaries(response.json()["data"], satellite)
+
+
+async def fetch_swarm_oval(hours: int = 24) -> SwarmOval:
+    """Where Swarm A, B and C crossed the equatorward edge of the northern oval.
+
+    FAST (preliminary) processing, a few hours behind real time.
+    """
+    cache_key = f"swarm_{hours}"
+    cached = swarm_cache.get(cache_key)
+    if cached:
+        return cached
+
+    results = await asyncio.gather(
+        *(_fetch_swarm_satellite(sat, hours) for sat in SWARM_SATELLITES), return_exceptions=True
+    )
+    points: list[SwarmBoundary] = []
+    data_until: dict[str, datetime] = {}
+    for satellite, result in zip(SWARM_SATELLITES, results):
+        if isinstance(result, BaseException):
+            log.warning("Swarm %s fetch failed: %r", satellite, result)
+            continue
+        data_until[satellite], satellite_points = result
+        points += satellite_points
+    if not data_until:
+        raise results[0]
+
+    result = SwarmOval(
+        points=sorted(points, key=lambda p: p.timestamp),
+        data_until=data_until,
+        fetched_at=datetime.now(timezone.utc),
+    )
+    swarm_cache.set(cache_key, result)
     return result

@@ -35,6 +35,28 @@ class SolarWindSample(BaseModel):
     bt: float | None = None  # nT, total field strength
 
 
+class AuroraOval(BaseModel):
+    observed_at: datetime  # solar wind measurement the model run is based on
+    forecast_for: datetime  # time the map is valid for
+    points: list[tuple[int, int, int]]  # (longitude, latitude, probability in %), zeros left out
+    fetched_at: datetime
+
+
+class SwarmBoundary(BaseModel):
+    timestamp: datetime
+    satellite: str  # "A", "B" or "C"
+    lat: float  # geographic
+    lon: float
+    qd_lat: float  # quasi-dipole (magnetic) latitude
+    mlt: float  # magnetic local time in hours
+
+
+class SwarmOval(BaseModel):
+    points: list[SwarmBoundary]  # equatorward edges of the northern oval, oldest first
+    data_until: dict[str, datetime]  # newest record per satellite
+    fetched_at: datetime
+
+
 class SolarWind(BaseModel):
     source: str | None  # spacecraft NOAA currently relies on, e.g. "SOLAR1"
     samples: list[SolarWindSample]

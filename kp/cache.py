@@ -24,3 +24,5 @@ gfz_cache = TTLCache(ttl_seconds=300)         # Kp and Hp30 from GFZ
 noaa_cache = TTLCache(ttl_seconds=180)        # NOAA estimated Kp
 forecast_cache = TTLCache(ttl_seconds=900)    # NOAA issues new forecasts only a few times a day
 solar_wind_cache = TTLCache(ttl_seconds=180)  # 1-minute data; the page refreshes every 3 minutes
+ovation_cache = TTLCache(ttl_seconds=300)     # NOAA runs the aurora model every few minutes
+swarm_cache = TTLCache(ttl_seconds=1800)      # Swarm data are hours old; VirES asks for moderate polling
