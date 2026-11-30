@@ -10,7 +10,7 @@ Live geomagnetic activity and what it means for aurora visibility in Germany and
 
 - **Current Kp** in the usual thirds notation (e.g. 5−), with its NOAA storm level (G1–G5), a plain-language aurora hint for Germany, the latest half-hourly Hp30 value and the forecast peak of the next 24 hours.
 - **Solar wind at L1**: speed, density and the interplanetary magnetic field (Bz, Bt) from NOAA's real-time network, with 6-hour trends and the travel time to Earth at the current speed.
-- **Kp history and forecast** from the last 24 hours up to 30 days, coloured by level, with the storm threshold, a "now" marker, NOAA's forecast as hatched bars and GFZ's Hp30 index as a line. Every value shows its source and status.
+- **Kp history and forecast** from the last 24 hours up to 30 days, coloured quiet, active or storm like NOAA's own Kp plot, with the storm threshold, a "now" marker, NOAA's forecast as hatched bars and GFZ's Hp30 index as an optional line. Every value shows its source and status.
 - **Aurora scale**: how far towards the equator the aurora reaches at each level, in geomagnetic latitude after the NOAA Space Weather Scales, plus a rough guide for Germany.
 - **Effects on spacecraft**: what each storm level means for satellite operations, navigation and radio, after the NOAA Space Weather Scales, with the loss of 38 Starlink satellites in a minor storm in February 2022 as an example.
 - **JSON API** with interactive docs at `/docs`, and a **terminal UI** for the Kp history built on the same data package.
