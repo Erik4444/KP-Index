@@ -119,6 +119,12 @@ const STRINGS = {
     errorWind: 'Solar wind data could not be loaded.',
     errorOval: 'The aurora map could not be loaded.',
     mapGermany: 'Germany',
+    north: 'N', south: 'S', east: 'E', west: 'W',
+    tipAurora: p => `Aurora overhead: ${p}`,
+    tipDark: 'Dark (night side)',
+    tipTwilight: 'Twilight',
+    tipDay: 'Daylight',
+    tipSwarm: (lat, mlt) => `Oval edge at ${lat}° geomagnetic · MLT ${mlt}`,
     swarmEdge: (lat, sat, time) => `edge at ${lat}° geomagnetic · Swarm ${sat} · ${time} UTC`,
     swarmCredit: year => `Swarm data provided by the European Space Agency (ESA). © ESA ${year}`,
     ovalLabel: (time, peak, germany) =>
@@ -214,6 +220,12 @@ const STRINGS = {
     errorWind: 'Die Sonnenwind-Daten konnten nicht geladen werden.',
     errorOval: 'Die Polarlicht-Karte konnte nicht geladen werden.',
     mapGermany: 'Deutschland',
+    north: 'N', south: 'S', east: 'O', west: 'W',
+    tipAurora: p => `Polarlicht direkt darüber: ${p}`,
+    tipDark: 'Dunkel (Nachtseite)',
+    tipTwilight: 'Dämmerung',
+    tipDay: 'Tag',
+    tipSwarm: (lat, mlt) => `Ovalrand bei ${lat}° geomagnetisch · MLT ${mlt}`,
     swarmEdge: (lat, sat, time) => `Rand bei ${lat}° geomagnetisch · Swarm ${sat} · ${time} UTC`,
     swarmCredit: year => `Swarm-Daten bereitgestellt von der Europäischen Weltraumorganisation (ESA). © ESA ${year}`,
     ovalLabel: (time, peak, germany) =>
@@ -233,6 +245,9 @@ const STRINGS = {
       metaHp30: 'Hp30 (30 Min.)',
       metaForecast: 'Prognose, nächste 24 Std.',
       ovalTitle: 'Polarlichtoval',
+      mapViewLabel: 'Kartenausschnitt',
+      viewHemisphere: 'Nordhalbkugel',
+      viewEurope: 'Europa',
       ovalLead: 'Wo das OVATION-Modell der NOAA in etwa einer Stunde Polarlicht direkt über dem Beobachter erwartet, berechnet aus dem Sonnenwind bei L1.',
       ovalValid: 'Gültig für',
       ovalBased: 'Sonnenwind von',
@@ -269,7 +284,7 @@ const STRINGS = {
       satExample: '<strong>Beispiel:</strong> Im Februar 2022 erhöhte ein kleiner geomagnetischer Sturm (G1) den Luftwiderstand in rund 210 km Höhe um bis zu 50 Prozent. 38 der 49 am 3. Februar gestarteten Starlink-Satelliten erreichten ihre Zielbahn nie und verglühten (<a href="https://doi.org/10.1029/2022SW003193">Fang et al., 2022</a>).',
       levelsNote: '¹ Grober Anhaltspunkt für Deutschland (47–55° N); klein darunter, wie weit das Polarlichtoval typischerweise Richtung Äquator reicht, in geomagnetischer Breite nach den NOAA Space Weather Scales. In Mitteleuropa liegt die geomagnetische Breite einige Grad unter der geografischen, und Dunkelheit, klarer Himmel und lokale Substürme zählen genauso wie Kp. Unterhalb der Sturmstufen (Kp 0–4) bleibt das Polarlicht in der Polarlichtzone. Auch die Folgen für Raumfahrt und Funk folgen den NOAA-Skalen: Mehr Luftwiderstand trifft vor allem den niedrigen Erdorbit, Oberflächenaufladung vor allem höhere Bahnen wie die geostationäre.',
       aboutTitle: 'Was ist der Kp-Index?',
-      aboutP1: 'Der Kp-Index ist das Standardmaß für die globale geomagnetische Aktivität. Für jedes Drei-Stunden-Intervall (00–03 UTC, 03–06 UTC, …) fasst er die Störung des Erdmagnetfelds an 13 Observatorien weltweit in einer Zahl zusammen, auf einer quasi-logarithmischen Skala von 0 (ruhig) bis 9 (extremer Sturm). Angegeben wird in Dritteln: 5− = 4,67, 5o = 5,00, 5+ = 5,33.',
+      aboutP1: 'Der Kp-Index ist das Standardmaß für die globale geomagnetische Aktivität. Für jedes Drei-Stunden-Intervall (00–03 UTC, 03–06 UTC, …) fasst er die Störung des Erdmagnetfelds an 13 Observatorien weltweit in einer Zahl zusammen, auf einer quasi-logarithmischen Skala von 0 (ruhig) bis 9 (extremer Sturm). Angegeben wird in Dritteln: 5− = 4,67, 5o = 5,00, 5+ = 5,33. Das ergibt 28 Stufen von 0o und 0+ bis 9− und 9o; 0− und 9+ gibt es nicht.',
       aboutP2: 'Ab Kp 5 spricht die NOAA von einem geomagnetischen Sturm (G1–G5). Je stärker der Sturm, desto weiter dehnt sich das Polarlichtoval von den Polargebieten Richtung Äquator aus. Deshalb ist Kp ein verbreiteter Anhaltspunkt für Polarlicht-Chancen in mittleren Breiten. Der Name steht für „planetarische Kennziffer“.',
       aboutP3: 'Hp30 ist das halbstündliche Gegenstück des GFZ zu Kp: ähnlich hergeleitet, aber alle 30 Minuten und ohne Obergrenze bei 9. Er zeigt deshalb kurze Aktivitätsschübe und die Spitzen extremer Stürme, die der Drei-Stunden-Wert Kp glättet.',
       dataTitle: 'Datenquellen',
@@ -547,16 +562,24 @@ async function updateSolarWind() {
 
 // ─── Aurora oval map ──────────────────────────────────────────────────────────
 
-// Polar map of the northern hemisphere down to this latitude, with 10° E pointing
-// down so that Europe sits at the bottom (azimuthal equidistant projection)
+// Polar map of the northern hemisphere (azimuthal equidistant projection) with
+// 10° E pointing down, so that Europe sits at the bottom. The Europe view zooms
+// in on roughly 38–78° N around that meridian.
 const MAP_EDGE_LAT = 35;
 const MAP_CENTER_LON = 10;
+const MAP_VIEWS = {
+  hemisphere: { focusLat: 90, spanDeg: 90 - MAP_EDGE_LAT, round: true, meridians: 30, labelLon: -40 },
+  europe: { focusLat: 58, spanDeg: 20, round: false, meridians: 10, labelLon: -11 },
+};
 // Probability bands of the oval (%) and their opacity; the legend in index.html matches
 const OVAL_BANDS = [[5, 0.18], [10, 0.32], [20, 0.5], [35, 0.7], [50, 0.9]];
 
 let land = null;
 let oval = null;
+let ovalLookup = new Map();  // "lon,lat" → probability in %
 let swarm = null;
+let mapView = 'hemisphere';
+let mapGeometry = null;  // projection of the last drawing, reused by the tooltip
 
 // Latest Swarm edge on the night side (magnetic local time 18–06), where aurora can be seen
 function latestNightEdge() {
@@ -564,19 +587,42 @@ function latestNightEdge() {
   return night.at(-1) ?? null;
 }
 
-function mapProjection(size) {
+// Projection for a square canvas of `size` CSS pixels: the pole sits at (cx, cy),
+// and k pixels stand for one degree of colatitude
+function mapProjection(size, viewName) {
+  const view = MAP_VIEWS[viewName];
   const radius = size / 2 - 1;
-  const center = size / 2;
-  return (lon, lat) => {
-    const r = ((90 - lat) / (90 - MAP_EDGE_LAT)) * radius;
-    const angle = ((lon - MAP_CENTER_LON) * Math.PI) / 180;
-    return [center + r * Math.sin(angle), center + r * Math.cos(angle)];
+  const k = radius / view.spanDeg;
+  const cx = size / 2;
+  const cy = size / 2 - k * (90 - view.focusLat);
+  return {
+    size, k, cx, cy, view,
+    project(lon, lat) {
+      const r = (90 - lat) * k;
+      const angle = (lon - MAP_CENTER_LON) * RAD;
+      return [cx + r * Math.sin(angle), cy + r * Math.cos(angle)];
+    },
+    invert(x, y) {
+      const lon = Math.atan2(x - cx, y - cy) / RAD + MAP_CENTER_LON;
+      return [((lon + 540) % 360) - 180, 90 - Math.hypot(x - cx, y - cy) / k];
+    },
+    inside(x, y) {
+      return view.round
+        ? Math.hypot(x - size / 2, y - size / 2) <= radius
+        : x >= 0 && y >= 0 && x <= size && y <= size;
+    },
+    outline(ctx) {
+      ctx.beginPath();
+      if (view.round) ctx.arc(size / 2, size / 2, radius, 0, 2 * Math.PI);
+      else ctx.rect(0.5, 0.5, size - 1, size - 1);
+    },
   };
 }
 
 // Night side as an image in device pixels: each pixel is projected back to
 // latitude and longitude and shaded when the Sun is below the darkness threshold
-function nightLayer(px, validAt) {
+function nightLayer(geo, ratio, validAt) {
+  const px = Math.round(geo.size * ratio);
   const layer = document.createElement('canvas');
   layer.width = layer.height = px;
   const g = layer.getContext('2d');
@@ -586,15 +632,14 @@ function nightLayer(px, validAt) {
   const sinDec = Math.sin(declination);
   const cosDec = Math.cos(declination);
   const threshold = Math.sin(DARK_SUN_ELEVATION * RAD);
-  const center = px / 2;
-  const radius = px / 2;
   for (let y = 0; y < px; y++) {
     for (let x = 0; x < px; x++) {
-      const dx = x + 0.5 - center;
-      const dy = y + 0.5 - center;
-      const distance = Math.sqrt(dx * dx + dy * dy) / radius;
-      if (distance > 1) continue;
-      const lat = (90 - distance * (90 - MAP_EDGE_LAT)) * RAD;
+      const cssX = (x + 0.5) / ratio;
+      const cssY = (y + 0.5) / ratio;
+      if (!geo.inside(cssX, cssY)) continue;
+      const dx = cssX - geo.cx;
+      const dy = cssY - geo.cy;
+      const lat = (90 - Math.sqrt(dx * dx + dy * dy) / geo.k) * RAD;
       const lon = Math.atan2(dx, dy) + MAP_CENTER_LON * RAD;
       const sinElevation = Math.sin(lat) * sinDec + Math.cos(lat) * cosDec * Math.cos(hourAngle0 + lon);
       if (sinElevation < threshold) {
@@ -630,22 +675,19 @@ function renderOvalMap() {
   canvas.width = canvas.height = Math.round(size * ratio);
   const ctx = canvas.getContext('2d');
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-  const project = mapProjection(size);
-  const center = size / 2;
-  const radius = size / 2 - 1;
-  const rAt = lat => ((90 - lat) / (90 - MAP_EDGE_LAT)) * radius;
+  const geo = mapProjection(size, mapView);
+  const { project, view } = geo;
   const mono = cssVar('--font-mono');
 
   ctx.clearRect(0, 0, size, size);
   ctx.save();
-  ctx.beginPath();
-  ctx.arc(center, center, radius, 0, 2 * Math.PI);
+  geo.outline(ctx);
   ctx.clip();
   ctx.fillStyle = cssVar('--bg');
   ctx.fillRect(0, 0, size, size);
 
   // Night side at the time the forecast is valid for, same threshold as in the chart
-  ctx.drawImage(nightLayer(canvas.width, Date.parse(oval.forecast_for)), 0, 0, size, size);
+  ctx.drawImage(nightLayer(geo, ratio, Date.parse(oval.forecast_for)), 0, 0, size, size);
 
   // Oval: one path per probability band, so neighbouring cells merge without seams
   const aurora = cssVar('--aurora');
@@ -653,27 +695,27 @@ function renderOvalMap() {
     const to = OVAL_BANDS[i + 1]?.[0] ?? Infinity;
     ctx.beginPath();
     for (const [lon, lat, p] of oval.points) {
-      if (p >= from && p < to && lat >= MAP_EDGE_LAT - 1) addCell(ctx, project, lon - 0.5, lat - 0.5, 1, 1);
+      if (p >= from && p < to) addCell(ctx, project, lon - 0.5, lat - 0.5, 1, 1);
     }
     ctx.fillStyle = withAlpha(aurora, opacity);
     ctx.fill();
   });
 
-  // Graticule: latitude circles every 10°, meridians every 30°
+  // Graticule: latitude circles every 10°, meridians as the view needs them
   ctx.strokeStyle = cssVar('--border-strong');
   ctx.lineWidth = 0.75;
   ctx.setLineDash([2, 3]);
-  for (let lat = 40; lat < 90; lat += 10) {
+  for (let lat = 30; lat < 90; lat += 10) {
     ctx.beginPath();
-    ctx.arc(center, center, rAt(lat), 0, 2 * Math.PI);
+    ctx.arc(geo.cx, geo.cy, (90 - lat) * geo.k, 0, 2 * Math.PI);
     ctx.stroke();
   }
   ctx.setLineDash([]);
   ctx.strokeStyle = cssVar('--border');
-  for (let lon = 0; lon < 360; lon += 30) {
-    const [x, y] = project(lon, MAP_EDGE_LAT);
+  for (let lon = 0; lon < 360; lon += view.meridians) {
+    const [x, y] = project(lon, 20);
     ctx.beginPath();
-    ctx.moveTo(center, center);
+    ctx.moveTo(geo.cx, geo.cy);
     ctx.lineTo(x, y);
     ctx.stroke();
   }
@@ -693,11 +735,10 @@ function renderOvalMap() {
   }
 
   // Swarm: measured equatorward edges, the latest one on the night side ringed
-  const edges = (swarm?.points ?? []).filter(p => p.lat >= MAP_EDGE_LAT);
   ctx.fillStyle = cssVar('--text');
   ctx.strokeStyle = cssVar('--bg');
   ctx.lineWidth = 1.5;
-  for (const p of edges) {
+  for (const p of swarm?.points ?? []) {
     const [x, y] = project(p.lon, p.lat);
     ctx.beginPath();
     ctx.arc(x, y, 2.5, 0, 2 * Math.PI);
@@ -705,7 +746,7 @@ function renderOvalMap() {
     ctx.fill();
   }
   const latest = latestNightEdge();
-  if (latest && latest.lat >= MAP_EDGE_LAT) {
+  if (latest) {
     const [x, y] = project(latest.lon, latest.lat);
     ctx.strokeStyle = cssVar('--text');
     ctx.lineWidth = 1.25;
@@ -713,21 +754,14 @@ function renderOvalMap() {
     ctx.arc(x, y, 6, 0, 2 * Math.PI);
     ctx.stroke();
   }
-  ctx.restore();
 
-  // Outer edge, latitude labels on the Atlantic side, Germany marker
-  ctx.strokeStyle = cssVar('--text');
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.arc(center, center, radius, 0, 2 * Math.PI);
-  ctx.stroke();
-
+  // Latitude labels on the Atlantic side and the Germany marker
   ctx.font = `10px ${mono}`;
   ctx.fillStyle = cssVar('--text-muted');
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (let lat = 40; lat < 90; lat += 10) {
-    const [x, y] = project(-40, lat);
+    const [x, y] = project(view.labelLon, lat);
     ctx.fillText(`${lat}°`, x, y);
   }
 
@@ -740,6 +774,84 @@ function renderOvalMap() {
   ctx.fillStyle = cssVar('--text');
   ctx.textAlign = 'left';
   ctx.fillText(T.mapGermany, gx + 8, gy + 1);
+  ctx.restore();
+
+  ctx.strokeStyle = cssVar('--text');
+  ctx.lineWidth = 1;
+  geo.outline(ctx);
+  ctx.stroke();
+  mapGeometry = geo;
+}
+
+// "62.4° N, 12.0° E"
+function formatPosition(lat, lon) {
+  const ns = lat >= 0 ? T.north : T.south;
+  const ew = lon >= 0 ? T.east : T.west;
+  return `${fmt.tenth.format(Math.abs(lat))}° ${ns}, ${fmt.tenth.format(Math.abs(lon))}° ${ew}`;
+}
+
+// Magnetic local time in hours as "05:23"
+function formatHours(hours) {
+  const minutes = Math.round(hours * 60) % (24 * 60);
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+}
+
+// Side of the pointer the tooltip sits on; it only changes once the pointer is
+// clearly past the middle of the map, so the tooltip does not jump back and forth
+const tipSide = { left: false, above: false };
+const TIP_OFFSET = 14;
+const TIP_HYSTERESIS = 24;
+
+// Tooltip: position, model value and day/night under the pointer, plus the nearest Swarm point
+function showMapTip(event) {
+  const geo = mapGeometry;
+  const tip = $('map-tip');
+  if (!geo || !oval) return;
+  const box = $('oval-map').getBoundingClientRect();
+  const x = event.clientX - box.left;
+  const y = event.clientY - box.top;
+  if (!geo.inside(x, y)) {
+    tip.hidden = true;
+    return;
+  }
+
+  const [lon, lat] = geo.invert(x, y);
+  const percent = new Intl.NumberFormat(T.locale, { style: 'percent', maximumFractionDigits: 0 });
+  const cell = `${((Math.round(lon) % 360) + 360) % 360},${Math.round(lat)}`;
+  const elevation = sunElevation(Date.parse(oval.forecast_for), lat, lon);
+  const lines = [
+    `<strong>${formatPosition(lat, lon)}</strong>`,
+    T.tipAurora(percent.format((ovalLookup.get(cell) ?? 0) / 100)),
+    elevation < DARK_SUN_ELEVATION ? T.tipDark : elevation < 0 ? T.tipTwilight : T.tipDay,
+  ];
+  const near = (swarm?.points ?? [])
+    .map(p => ({ p, distance: Math.hypot(...geo.project(p.lon, p.lat).map((v, i) => v - [x, y][i])) }))
+    .filter(n => n.distance <= 8)
+    .sort((a, b) => a.distance - b.distance)[0];
+  if (near) {
+    const { p } = near;
+    lines.push(`<strong>Swarm ${p.satellite}</strong> · ${fmt.dateTime.format(new Date(p.timestamp))} UTC`);
+    lines.push(T.tipSwarm(fmt.tenth.format(p.qd_lat), formatHours(p.mlt)));
+  }
+  // Only our own strings and numbers go in here
+  tip.innerHTML = lines.join('<br>');
+  tip.hidden = false;
+
+  const { width, height } = box;
+  if (x > width / 2 + TIP_HYSTERESIS) tipSide.left = true;
+  else if (x < width / 2 - TIP_HYSTERESIS) tipSide.left = false;
+  if (y > height / 2 + TIP_HYSTERESIS) tipSide.above = true;
+  else if (y < height / 2 - TIP_HYSTERESIS) tipSide.above = false;
+
+  // Anchored at the corner facing the pointer, so longer content grows away from
+  // it. A finger would cover it, so for touch it becomes a strip on the far side.
+  const touch = event.pointerType !== 'mouse';
+  Object.assign(tip.style, {
+    left: touch ? '8px' : tipSide.left ? '' : `${x + TIP_OFFSET}px`,
+    right: touch ? '8px' : tipSide.left ? `${width - x + TIP_OFFSET}px` : '',
+    top: touch ? (tipSide.above ? '8px' : '') : tipSide.above ? '' : `${y + TIP_OFFSET}px`,
+    bottom: touch ? (tipSide.above ? '' : '8px') : tipSide.above ? `${height - y + TIP_OFFSET}px` : '',
+  });
 }
 
 function renderOvalText() {
@@ -778,6 +890,7 @@ async function updateOval() {
       }),
     ]);
     oval = data;
+    ovalLookup = new Map(data.points.map(([lon, lat, p]) => [`${lon},${lat}`, p]));
     land = coastlines;
     swarm = edges;
     $('oval-error').hidden = true;
@@ -1190,10 +1303,10 @@ if (hasChartJs) {
   };
 }
 
-document.querySelectorAll('.range button').forEach(button => {
+document.querySelectorAll('.range button[data-days]').forEach(button => {
   button.addEventListener('click', () => {
     rangeDays = Number(button.dataset.days);
-    document.querySelectorAll('.range button').forEach(b => {
+    document.querySelectorAll('.range button[data-days]').forEach(b => {
       b.setAttribute('aria-pressed', String(b === button));
     });
     updateChart();
@@ -1207,6 +1320,27 @@ document.querySelectorAll('button.key').forEach(button => {
     button.setAttribute('aria-pressed', String(visible[series]));
     if (chartData.kp.length) renderChart();
   });
+});
+
+document.querySelectorAll('.map-views button').forEach(button => {
+  button.addEventListener('click', () => {
+    mapView = button.dataset.view;
+    document.querySelectorAll('.map-views button').forEach(b => {
+      b.setAttribute('aria-pressed', String(b === button));
+    });
+    $('map-tip').hidden = true;
+    renderOvalMap();
+  });
+});
+
+$('oval-map').addEventListener('pointermove', showMapTip);
+$('oval-map').addEventListener('pointerdown', showMapTip);
+// A mouse leaving hides the tooltip; after a tap it stays until the next tap elsewhere
+$('oval-map').addEventListener('pointerleave', event => {
+  if (event.pointerType === 'mouse') $('map-tip').hidden = true;
+});
+document.addEventListener('pointerdown', event => {
+  if (event.target !== $('oval-map')) $('map-tip').hidden = true;
 });
 
 // Redraw the map at its new size; the canvas is drawn in device pixels

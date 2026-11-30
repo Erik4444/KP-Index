@@ -57,9 +57,16 @@
 
     <section class="section" aria-labelledby="oval-title">
       <div class="oval-layout">
-        <div class="oval-map">
-          <canvas id="oval-map" role="img" aria-label="Map of the auroral oval"></canvas>
-          <p class="chart-error" id="oval-error" hidden></p>
+        <div class="oval-figure">
+          <div class="oval-map">
+            <canvas id="oval-map" role="img" aria-label="Map of the auroral oval"></canvas>
+            <div class="map-tip" id="map-tip" hidden></div>
+            <p class="chart-error" id="oval-error" hidden></p>
+          </div>
+          <div class="range map-views" role="group" aria-label="Map section" data-i18n-aria="mapViewLabel">
+            <button type="button" data-view="hemisphere" aria-pressed="true" data-i18n="viewHemisphere">Northern hemisphere</button>
+            <button type="button" data-view="europe" aria-pressed="false" data-i18n="viewEurope">Europe</button>
+          </div>
         </div>
         <div class="oval-text">
           <h2 id="oval-title" data-i18n="ovalTitle">Auroral oval</h2>
@@ -161,7 +168,7 @@
     <div class="section info-grid">
       <section class="prose" aria-labelledby="about-title">
         <h2 id="about-title" data-i18n="aboutTitle">What is the Kp index?</h2>
-        <p data-i18n="aboutP1">The Kp index is the standard measure of global geomagnetic activity. For every three-hour interval (00–03 UTC, 03–06 UTC, …) it condenses the disturbance of Earth's magnetic field measured at 13 observatories around the globe into one number on a quasi-logarithmic scale from 0 (quiet) to 9 (extreme storm). Values come in thirds: 5− = 4.67, 5o = 5.00, 5+ = 5.33.</p>
+        <p data-i18n="aboutP1">The Kp index is the standard measure of global geomagnetic activity. For every three-hour interval (00–03 UTC, 03–06 UTC, …) it condenses the disturbance of Earth's magnetic field measured at 13 observatories around the globe into one number on a quasi-logarithmic scale from 0 (quiet) to 9 (extreme storm). Values come in thirds: 5− = 4.67, 5o = 5.00, 5+ = 5.33. That gives 28 steps from 0o and 0+ to 9− and 9o; there is no 0− and no 9+.</p>
         <p data-i18n="aboutP2">From Kp 5 onwards NOAA speaks of a geomagnetic storm (G1–G5). The stronger the storm, the further the auroral oval expands from the polar regions towards the equator, which makes Kp a widely used indicator for aurora chances at mid-latitudes. The name comes from the German “planetarische Kennziffer” (planetary index).</p>
         <p data-i18n="aboutP3">Hp30 is GFZ's half-hourly counterpart of Kp: derived in a similar way, but every 30 minutes and without the upper limit of 9. It therefore shows short bursts of activity and the peaks of extreme storms that the three-hour Kp smooths out.</p>
       </section>

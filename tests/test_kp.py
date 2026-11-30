@@ -26,6 +26,9 @@ class KpScaleTest(unittest.TestCase):
     def test_thirds_belong_to_their_class(self):
         self.assertEqual([kp_class(v) for v in (4.333, 4.667, 5.0, 5.333, 5.667)], [4, 5, 5, 5, 6])
 
+    def test_thirds_notation_at_both_ends(self):
+        self.assertEqual([kp_to_thirds(v) for v in (0.0, 0.333, 0.667, 8.667, 9.0)], ["0", "0+", "1−", "9−", "9"])
+
     def test_g_scale_follows_noaa(self):
         self.assertIsNone(kp_to_g_scale(4.333))
         self.assertEqual(kp_to_g_scale(4.667), "G1")
