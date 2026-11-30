@@ -248,10 +248,12 @@ const STRINGS = {
       range3: '3 Tage',
       range7: '7 Tage',
       range30: '30 Tage',
-      legendKp: 'Kp (GFZ)',
+      legendQuiet: 'Ruhig (Kp 0–3)',
+      legendActive: 'Aktiv (Kp 4)',
+      legendStorm: 'Sturm (ab Kp 5−)',
       legendForecast: 'Prognose (NOAA)',
-      legendHp30: 'Hp30, 30-Minuten-Index (GFZ)',
-      chartNote: 'Zeiten in UTC. Balken über der gestrichelten Linie erreichen Sturmstärke (ab Kp 5−, NOAA G1). Schraffierte Balken rechts von „jetzt“ sind die Prognose der NOAA.',
+      legendHp30: 'Hp30 (30 Min.)',
+      chartNote: 'Zeiten in UTC. Jeder Balken ist ein Drei-Stunden-Intervall; Balken über der gestrichelten Linie erreichen Sturmstärke. Schraffierte Balken rechts von „jetzt“ sind die Prognose der NOAA.',
       scaleTitle: 'Polarlicht-Sichtbarkeit nach Kp-Stufe',
       thKp: 'Kp',
       thLevel: 'Stufe',
@@ -301,9 +303,8 @@ const fmt = {
 let rangeDays = 3;
 // What the chart shows: Kp and Hp30 for `days`, plus NOAA's forecast
 let chartData = { days: null, kp: [], hp30: [], forecast: [] };
-// Legend toggles. Hp30 starts as `null`: shown up to 3 days, beyond that its 30-minute steps bury the Kp bars
-const visible = { forecast: true, hp30: null };
-const isVisible = series => visible[series] ?? chartData.days <= 3;
+// Legend toggles. Hp30 is opt-in: its 30-minute steps on top of the bars make the chart harder to read.
+const visible = { forecast: true, hp30: false };
 let chartRequest = 0;
 let chart = null;
 let fetchedAt = null;
@@ -390,7 +391,7 @@ function buildTables() {
 
   $('sat-body').innerHTML = STORM_LEVELS.map((level, i) => `
     <tr class="lvl-${level}" data-level="${level}">
-      <td class="col-level"><span class="swatch" aria-hidden="true"></span><strong>G${i + 1}</strong> · ${T.levels[level]}${now}</td>
+      <td class="col-level"><strong>G${i + 1}</strong> · ${T.levels[level]}${now}</td>
       <td data-label="${T.cardLabels.spacecraft}">${T.spacecraft[level]}</td>
       <td data-label="${T.cardLabels.navigation}">${T.navigation[level]}</td>
     </tr>`).join('');
@@ -542,7 +543,7 @@ const stormLine = {
   beforeDatasetsDraw({ ctx, chartArea, scales }) {
     const y = Math.round(scales.y.getPixelForValue(STORM_THRESHOLD)) + 0.5;
     ctx.save();
-    ctx.strokeStyle = withAlpha(levelColor('minor'), 0.75);
+    ctx.strokeStyle = withAlpha(levelColor('minor'), 0.6);
     ctx.lineWidth = 1;
     ctx.setLineDash([5, 4]);
     ctx.beginPath();
@@ -576,15 +577,6 @@ const nowLine = {
   },
 };
 
-// Each bar fades from its own top to the baseline, so low values stay visible
-function barGradient(c, color, value) {
-  const y = c.scales.y;
-  const gradient = c.ctx.createLinearGradient(0, y.getPixelForValue(value), 0, y.getPixelForValue(0));
-  gradient.addColorStop(0, withAlpha(color, 0.85));
-  gradient.addColorStop(1, withAlpha(color, 0.2));
-  return gradient;
-}
-
 // Diagonal hatching for forecast bars, drawn at device resolution
 const hatchCache = new Map();
 function hatch(c, color) {
@@ -614,8 +606,7 @@ function barBackground(ctx) {
   const point = ctx.raw;
   if (!point) return 'transparent';
   const color = levelColor(point.reading.color);
-  if (point.kind === 'forecast') return hatch(ctx.chart, color);
-  return ctx.chart.chartArea ? barGradient(ctx.chart, color, point.y) : withAlpha(color, 0.6);
+  return point.kind === 'forecast' ? hatch(ctx.chart, color) : withAlpha(color, 0.85);
 }
 
 // Label every 3 h … 10 days, whichever keeps the axis readable; ≥ 24 h lands on midnight UTC
@@ -642,13 +633,13 @@ function chartSeries() {
   // The forecast looks as far ahead as the range looks back, at most what NOAA provides
   const lastMeasured = kp.length ? Date.parse(kp.at(-1).timestamp) : -Infinity;
   const horizon = Date.now() + Math.min(days, 3) * 24 * HOUR_MS;
-  const predicted = isVisible('forecast')
+  const predicted = visible.forecast
     ? forecast
       .filter(r => Date.parse(r.timestamp) > lastMeasured && Date.parse(r.timestamp) < horizon)
       .map(r => bar(r, 'forecast'))
     : [];
 
-  const line = isVisible('hp30')
+  const line = visible.hp30
     ? hp30.map(r => ({ x: Date.parse(r.timestamp) + HP30_MS / 2, y: r.hp30, reading: r }))
     : [];
   return { measured, predicted, line };
@@ -678,10 +669,9 @@ function renderChart() {
   const top = Math.max(9, Math.ceil(Math.max(...bars.map(p => p.y), ...line.map(p => p.y))));
   const faint = cssVar('--text-faint');
   const border = cssVar('--border');
-  const dense = chartData.days > 3 || narrowScreen.matches;
-  document.querySelectorAll('button.key').forEach(b => {
-    b.setAttribute('aria-pressed', String(isVisible(b.dataset.series)));
-  });
+  const narrow = narrowScreen.matches;
+  const dense = chartData.days > 3 || narrow;
+  const tickFont = { size: narrow ? 11 : 12 };
 
   if (chart) chart.destroy();
   chart = new Chart($('kp-chart'), {
@@ -693,9 +683,10 @@ function renderChart() {
           data: bars,
           halfWidth: KP_MS / 2,
           backgroundColor: barBackground,
-          borderColor: ({ raw }) => (raw ? withAlpha(levelColor(raw.reading.color), raw.kind === 'forecast' ? 0.8 : 1) : 'transparent'),
-          borderWidth: 1,
-          borderRadius: 3,
+          // Only forecast bars get an outline, so the hatching reads as a bar
+          borderColor: ({ raw }) => (raw ? withAlpha(levelColor(raw.reading.color), 0.7) : 'transparent'),
+          borderWidth: ({ raw }) => (raw?.kind === 'forecast' ? 1 : 0),
+          borderRadius: 2,
           borderSkipped: false,
           barPercentage: 0.85,
           categoryPercentage: 0.9,
@@ -706,8 +697,8 @@ function renderChart() {
           label: 'Hp30',
           data: line,
           halfWidth: HP30_MS / 2,
-          borderColor: withAlpha(cssVar('--hp30'), dense ? 0.6 : 0.85),
-          borderWidth: dense ? 1 : 1.5,
+          borderColor: withAlpha(cssVar('--hp30'), 0.9),
+          borderWidth: dense ? 1 : 1.25,
           pointRadius: 0,
           pointHoverRadius: 3,
           pointHoverBackgroundColor: cssVar('--hp30'),
@@ -761,14 +752,15 @@ function renderChart() {
           grid: { display: false },
           border: { color: border },
           afterBuildTicks: buildTimeTicks,
-          ticks: { color: faint, maxRotation: 0, callback: tickLabel },
+          ticks: { color: faint, font: tickFont, maxRotation: 0, callback: tickLabel },
         },
         y: {
           min: 0,
           max: top,
-          grid: { color: withAlpha(border, 0.7) },
+          grid: { color: border },
           border: { display: false },
-          ticks: { stepSize: 1, color: faint },
+          title: { display: !narrow, text: 'Kp', color: faint, font: tickFont },
+          ticks: { stepSize: 1, color: faint, font: tickFont },
         },
         // Right-hand axis naming the NOAA storm levels
         g: {
@@ -779,8 +771,8 @@ function renderChart() {
           border: { display: false },
           ticks: {
             stepSize: 1,
-            font: { weight: '600' },
-            color: ({ tick }) => (tick.value >= 5 && tick.value <= 9 ? levelColor(LEVELS[tick.value - 2]) : faint),
+            color: faint,
+            font: tickFont,
             callback: value => (value >= 5 && value <= 9 ? `G${value - 4}` : ''),
           },
         },
@@ -863,7 +855,7 @@ document.querySelectorAll('.range button').forEach(button => {
 document.querySelectorAll('button.key').forEach(button => {
   button.addEventListener('click', () => {
     const series = button.dataset.series;
-    visible[series] = !isVisible(series);
+    visible[series] = !visible[series];
     button.setAttribute('aria-pressed', String(visible[series]));
     if (chartData.kp.length) renderChart();
   });
