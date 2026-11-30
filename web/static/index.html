@@ -136,6 +136,10 @@
           <button type="button" data-days="30" aria-pressed="false" data-i18n="range30">30 days</button>
         </div>
       </div>
+      <p class="archive-caption" id="archive-caption" hidden>
+        <span id="archive-text"></span>
+        <button type="button" class="link-button" id="archive-back" data-i18n="archiveBack">Back to live data</button>
+      </p>
       <div class="chart-wrap">
         <canvas id="kp-chart" role="img" aria-label="Bar chart of Kp values"></canvas>
         <p class="chart-error" id="chart-error" hidden></p>
@@ -149,6 +153,17 @@
           <button type="button" class="key key-forecast" data-series="forecast" aria-pressed="true" data-i18n="legendForecast">Forecast (NOAA)</button>
           <button type="button" class="key key-hp30" data-series="hp30" aria-pressed="false" data-i18n="legendHp30">Hp30 (30 min)</button>
         </div>
+      </div>
+      <div class="archive">
+        <span class="archive-label" id="archive-label" data-i18n="archiveLabel">Past storms</span>
+        <div class="range archive-storms" role="group" aria-labelledby="archive-label">
+          <button type="button" data-start="1989-03-12" aria-pressed="false" data-i18n="storm1989">Mar 1989</button>
+          <button type="button" data-start="2003-10-28" aria-pressed="false" data-i18n="storm2003">Oct 2003</button>
+          <button type="button" data-start="2022-02-02" aria-pressed="false" data-i18n="storm2022">Feb 2022</button>
+          <button type="button" data-start="2024-05-09" aria-pressed="false" data-i18n="storm2024May">May 2024</button>
+          <button type="button" data-start="2024-10-09" aria-pressed="false" data-i18n="storm2024Oct">Oct 2024</button>
+        </div>
+        <label class="archive-date"><span data-i18n="archiveDate">or any date since 1932</span> <input type="date" id="archive-date" min="1932-01-01"></label>
       </div>
       <p class="note" data-i18n="chartNote">Times in UTC. Each bar is one three-hour interval; bars above the dashed line reach storm level. Hatched bars to the right of “now” are NOAA's forecast. Grey background: the Sun is more than 12° below the horizon in the middle of Germany, dark enough for aurora.</p>
     </section>

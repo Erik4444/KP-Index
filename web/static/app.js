@@ -10,6 +10,7 @@
 const REFRESH_MS = 3 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 const KP_MS = 3 * HOUR_MS;
+const DAY_MS = 24 * HOUR_MS;
 const HP30_MS = HOUR_MS / 2;
 const L1_DISTANCE_KM = 1.5e6;
 // Halfway between 4+ (4.33) and 5− (4.67): every bar above it is at least G1
@@ -137,6 +138,15 @@ const STRINGS = {
     fluxRange: (lo, hi) => (lo === hi ? `${lo} sfu` : `${lo}–${hi} sfu`),
     fluxKp: (kp, day) => `Kp ${kp} · ${day}`,
     fluxOutlookKey: day => `27-day outlook (NOAA, ${day})`,
+    archivePeriod: (from, to) => `Archive, ${from} to ${to} (UTC).`,
+    errorArchive: 'The archive data could not be loaded.',
+    storms: {
+      '1989-03-12': 'March 1989: Kp reached 9o. The storm made the power grid of Hydro-Québec in Canada collapse.',
+      '2003-10-28': 'October 2003, the “Halloween storms”: six three-hour intervals at Kp 9− or 9o, in the declining phase of solar cycle 23.',
+      '2022-02-02': 'February 2022: only Kp 5+ (G1), yet 38 of the 49 Starlink satellites launched on 3 February re-entered because of the higher drag.',
+      '2024-05-09': 'May 2024, the “Gannon storm”: Kp 9o, the first G5 storm since 2003, with aurora seen across Europe.',
+      '2024-10-09': 'October 2024: Kp 9− (G4), near the maximum of solar cycle 25.',
+    },
     tipFluxDaily: v => `Daily value: ${v} sfu`,
     tipFluxMean: v => `81-day mean: ${v} sfu`,
     tipFluxOutlook: (v, ap, kp) => `NOAA outlook: ${v} sfu · Ap ${ap} · Kp up to ${kp}`,
@@ -250,6 +260,15 @@ const STRINGS = {
     fluxRange: (lo, hi) => (lo === hi ? `${lo} sfu` : `${lo}–${hi} sfu`),
     fluxKp: (kp, day) => `Kp ${kp} · ${day}`,
     fluxOutlookKey: day => `27-Tage-Vorschau (NOAA, ${day})`,
+    archivePeriod: (from, to) => `Archiv, ${from} bis ${to} (UTC).`,
+    errorArchive: 'Die Archivdaten konnten nicht geladen werden.',
+    storms: {
+      '1989-03-12': 'März 1989: Kp erreichte 9o. Der Sturm ließ das Stromnetz von Hydro-Québec in Kanada zusammenbrechen.',
+      '2003-10-28': 'Oktober 2003, die „Halloween-Stürme“: sechs Drei-Stunden-Intervalle mit Kp 9− oder 9o, in der abklingenden Phase des Sonnenzyklus 23.',
+      '2022-02-02': 'Februar 2022: nur Kp 5+ (G1), und doch verglühten 38 der 49 am 3. Februar gestarteten Starlink-Satelliten wegen des höheren Luftwiderstands.',
+      '2024-05-09': 'Mai 2024, der „Gannon-Sturm“: Kp 9o, der erste G5-Sturm seit 2003, mit Polarlicht in ganz Europa.',
+      '2024-10-09': 'Oktober 2024: Kp 9− (G4), nahe dem Maximum des Sonnenzyklus 25.',
+    },
     tipFluxDaily: v => `Tageswert: ${v} sfu`,
     tipFluxMean: v => `81-Tage-Mittel: ${v} sfu`,
     tipFluxOutlook: (v, ap, kp) => `NOAA-Vorschau: ${v} sfu · Ap ${ap} · Kp bis ${kp}`,
@@ -302,6 +321,14 @@ const STRINGS = {
       chartNote: 'Zeiten in UTC. Jeder Balken ist ein Drei-Stunden-Intervall; Balken über der gestrichelten Linie erreichen Sturmstärke. Schraffierte Balken rechts von „jetzt“ sind die Prognose der NOAA. Grau hinterlegt: In der Mitte Deutschlands steht die Sonne mehr als 12° unter dem Horizont, dunkel genug für Polarlicht.',
       fluxTitle: 'Sonnenaktivität und Luftwiderstand',
       fluxLead: 'Die UV-Strahlung der Sonne heizt die obere Atmosphäre auf und lässt sie sich ausdehnen. Satelliten im niedrigen Erdorbit fliegen dann durch dichtere Luft, werden stärker abgebremst und verlieren schneller an Höhe. Das übliche Maß für diese Sonnenaktivität ist F10.7, die Radiostrahlung der Sonne bei 10,7 cm Wellenlänge.',
+      archiveLabel: 'Vergangene Stürme',
+      archiveDate: 'oder ein beliebiges Datum seit 1932',
+      archiveBack: 'Zurück zu aktuellen Daten',
+      storm1989: 'März 1989',
+      storm2003: 'Okt. 2003',
+      storm2022: 'Feb. 2022',
+      storm2024May: 'Mai 2024',
+      storm2024Oct: 'Okt. 2024',
       fluxAll: 'Seit 2019',
       fluxYear: '12 Monate',
       fluxLatestLabel: 'F10.7, letzter Tag',
@@ -350,6 +377,7 @@ const fmt = {
   dateTime: new Intl.DateTimeFormat(T.locale, { timeZone: 'UTC', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }),
   time: new Intl.DateTimeFormat(T.locale, { timeZone: 'UTC', hour: '2-digit', minute: '2-digit' }),
   day: new Intl.DateTimeFormat(T.locale, { timeZone: 'UTC', day: 'numeric', month: 'short' }),
+  dayShort: new Intl.DateTimeFormat(T.locale, { timeZone: 'UTC', day: 'numeric', month: 'numeric' }),
   date: new Intl.DateTimeFormat(T.locale, { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' }),
   month: new Intl.DateTimeFormat(T.locale, { timeZone: 'UTC', month: 'short' }),
   kp: new Intl.NumberFormat(T.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
@@ -360,8 +388,13 @@ const fmt = {
 };
 
 let rangeDays = 3;
-// What the chart shows: Kp and Hp30 for `days`, plus NOAA's forecast
-let chartData = { days: null, kp: [], hp30: [], forecast: [] };
+// What the chart shows: Kp and Hp30 for `days`, plus NOAA's forecast; `archive` marks a past period
+let chartData = { days: null, kp: [], hp30: [], forecast: [], archive: false };
+// Latest Hp30 and forecast for the status card, kept apart so an archive view leaves them alone
+const live = { hp30: [], forecast: [] };
+// Past period shown instead of the live range: { start: 'YYYY-MM-DD' }, always ARCHIVE_DAYS long
+let archive = null;
+const ARCHIVE_DAYS = 4;
 // Legend toggles. Hp30 is opt-in: its 30-minute steps on top of the bars make the chart harder to read.
 const visible = { forecast: true, hp30: false };
 let chartRequest = 0;
@@ -496,7 +529,7 @@ function renderUpdated() {
 
 // Latest Hp30 value and the forecast peak of the next 24 hours
 function renderOutlook() {
-  const hp30 = chartData.hp30.at(-1);
+  const hp30 = live.hp30.at(-1);
   if (hp30) {
     const from = Date.parse(hp30.timestamp);
     const span = `${fmt.time.format(new Date(from))}–${fmt.time.format(new Date(from + HP30_MS))} UTC`;
@@ -505,7 +538,7 @@ function renderOutlook() {
     $('meta-hp30').textContent = '–';
   }
 
-  const soon = chartData.forecast.filter(r => Date.parse(r.timestamp) < Date.now() + 24 * HOUR_MS);
+  const soon = live.forecast.filter(r => Date.parse(r.timestamp) < Date.now() + 24 * HOUR_MS);
   if (soon.length) {
     const peak = peakOf(soon);
     $('meta-forecast').textContent = T.forecastPeak(kpThirds(peak.kp), levelName(peak.color));
@@ -1123,7 +1156,9 @@ function buildTimeTicks(scale) {
 
 function tickLabel(ms) {
   const t = new Date(ms);
-  return t.getUTCHours() === 0 ? fmt.day.format(t) : fmt.time.format(t);
+  if (t.getUTCHours() !== 0) return fmt.time.format(t);
+  // "12 Mar" does not fit five times on a phone, "12/03" does
+  return (narrowScreen.matches ? fmt.dayShort : fmt.day).format(t);
 }
 
 function chartSeries() {
@@ -1165,7 +1200,8 @@ function renderChart() {
   const { measured, predicted, line } = chartSeries();
   const bars = [...measured, ...predicted];
   const start = Date.parse(chartData.kp[0].timestamp);
-  const end = Math.max(bars.at(-1).x + KP_MS / 2, Date.now());
+  const lastEnd = bars.at(-1).x + KP_MS / 2;
+  const end = chartData.archive ? lastEnd : Math.max(lastEnd, Date.now());
   // Hp30 is open-ended, so the axis grows beyond 9 during extreme storms
   const top = Math.max(9, Math.ceil(Math.max(...bars.map(p => p.y), ...line.map(p => p.y))));
   const faint = cssVar('--text-faint');
@@ -1295,6 +1331,21 @@ function renderChart() {
 
 async function updateChart() {
   const request = ++chartRequest;
+  if (archive) {
+    const { start } = archive;
+    try {
+      const data = await getJson(`/api/kp/archive?start=${start}&days=${ARCHIVE_DAYS}`);
+      if (request !== chartRequest) return;
+      chartData = { days: ARCHIVE_DAYS, kp: data.readings, hp30: data.hp30, forecast: [], archive: true };
+      renderChart();
+    } catch (err) {
+      if (request !== chartRequest) return;
+      console.error('Failed to load archive:', err);
+      showChartError(T.errorArchive);
+    }
+    return;
+  }
+
   const days = rangeDays;
   const [kp, hp30, forecast] = await Promise.allSettled([
     getJson(`/api/kp/history?days=${days}`),
@@ -1306,14 +1357,17 @@ async function updateChart() {
     .filter(r => r.status === 'rejected')
     .forEach(r => console.error('Failed to load chart data:', r.reason));
 
-  const sameRange = chartData.days === days;
+  const sameRange = !chartData.archive && chartData.days === days;
+  // A failed refresh keeps the previous Hp30 and forecast rather than dropping them
+  if (hp30.status === 'fulfilled') live.hp30 = hp30.value.readings;
+  if (forecast.status === 'fulfilled') live.forecast = forecast.value.readings;
   if (kp.status === 'fulfilled') {
     chartData = {
       days,
       kp: kp.value.readings,
-      // A failed refresh keeps the previous Hp30 and forecast rather than dropping them
       hp30: hp30.status === 'fulfilled' ? hp30.value.readings : (sameRange ? chartData.hp30 : []),
-      forecast: forecast.status === 'fulfilled' ? forecast.value.readings : chartData.forecast,
+      forecast: live.forecast,
+      archive: false,
     };
     renderChart();
   } else if (!sameRange || !chartData.kp.length) {
@@ -1322,9 +1376,64 @@ async function updateChart() {
   renderOutlook();
 }
 
+// While a past period is shown, the status card still needs the latest Hp30 and forecast
+async function updateLiveOutlook() {
+  const [hp30, forecast] = await Promise.allSettled([getJson('/api/hp30/history?days=1'), getJson('/api/kp/forecast')]);
+  if (hp30.status === 'fulfilled') live.hp30 = hp30.value.readings;
+  if (forecast.status === 'fulfilled') live.forecast = forecast.value.readings;
+  renderOutlook();
+}
+
+// ─── Archive ──────────────────────────────────────────────────────────────────
+
+const isoDay = ms => new Date(ms).toISOString().slice(0, 10);
+
+// Shows a past period (or the live range again with null), keeps buttons and the address in step
+function setArchive(start) {
+  archive = start ? { start } : null;
+  document.querySelectorAll('.range button[data-days]').forEach(b => {
+    b.setAttribute('aria-pressed', String(!archive && Number(b.dataset.days) === rangeDays));
+  });
+  document.querySelectorAll('.archive-storms button').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.dataset.start === start));
+  });
+
+  const caption = $('archive-caption');
+  caption.hidden = !archive;
+  if (archive) {
+    const from = Date.parse(start);
+    const period = T.archivePeriod(fmt.date.format(new Date(from)), fmt.date.format(new Date(from + (ARCHIVE_DAYS - 1) * DAY_MS)));
+    $('archive-text').textContent = T.storms[start] ? `${T.storms[start]} ${period}` : period;
+  } else {
+    $('archive-date').value = '';
+  }
+
+  const url = new URL(location.href);
+  if (archive) url.searchParams.set('archive', start);
+  else url.searchParams.delete('archive');
+  history.replaceState(null, '', url);
+  updateChart();
+}
+
+document.querySelectorAll('.archive-storms button').forEach(button => {
+  button.addEventListener('click', () => {
+    $('archive-date').value = '';
+    setArchive(button.dataset.start);
+  });
+});
+
+// A picked day is shown with the day before and the two after
+$('archive-date').max = isoDay(Date.now());
+$('archive-date').addEventListener('change', event => {
+  const day = Date.parse(event.target.value);
+  if (Number.isNaN(day)) return;
+  setArchive(isoDay(Math.max(day - DAY_MS, Date.parse('1932-01-01'))));
+});
+
+$('archive-back').addEventListener('click', () => setArchive(null));
+
 // ─── Solar activity ───────────────────────────────────────────────────────────
 
-const DAY_MS = 24 * HOUR_MS;
 // OPS-SAT from launch to the end of its mission
 const OPS_SAT = { from: Date.UTC(2019, 11, 18), to: Date.UTC(2024, 4, 23) };
 const FLUX_MEAN_DAYS = 81;
@@ -1550,10 +1659,7 @@ if (hasChartJs) {
 document.querySelectorAll('.range button[data-days]').forEach(button => {
   button.addEventListener('click', () => {
     rangeDays = Number(button.dataset.days);
-    document.querySelectorAll('.range button[data-days]').forEach(b => {
-      b.setAttribute('aria-pressed', String(b === button));
-    });
-    updateChart();
+    setArchive(null);
   });
 });
 
@@ -1608,7 +1714,8 @@ narrowScreen.addEventListener('change', () => {
 function refresh() {
   updateCurrent();
   updateOval();
-  updateChart();
+  if (archive) updateLiveOutlook();
+  else updateChart();
   updateSolarWind();
   // One value per day: reloading every hour is plenty
   if (Date.now() - fluxLoadedAt > HOUR_MS) updateFlux();
@@ -1616,6 +1723,11 @@ function refresh() {
 
 applyLanguage();
 buildTables();
+const archiveParam = params.get('archive');
+if (/^\d{4}-\d{2}-\d{2}$/.test(archiveParam ?? '') && archiveParam >= '1932-01-01' && archiveParam <= isoDay(Date.now())) {
+  setArchive(archiveParam);  // loads the chart itself
+  updateLiveOutlook();
+}
 refresh();
 setInterval(refresh, REFRESH_MS);
 setInterval(() => {

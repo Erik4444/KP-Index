@@ -14,6 +14,7 @@ Live geomagnetic activity and what it means for aurora visibility in Germany and
 - **Auroral oval map**: NOAA's OVATION forecast of aurora probability for the northern hemisphere, about an hour ahead, with the night side shaded and Germany marked. On top, the edge of the oval as actually measured by ESA's Swarm satellites in the last 24 hours: model and measurement side by side.
 - **Solar wind at L1**: speed, density and the interplanetary magnetic field (Bz, Bt) from NOAA's real-time network, with 6-hour trends and the travel time to Earth at the current speed.
 - **Kp history and forecast** from the last 24 hours up to 30 days, coloured quiet, active or storm like NOAA's own Kp plot, with the storm threshold, a "now" marker, NOAA's forecast as hatched bars and GFZ's Hp30 index as an optional line. Every value shows its source and status.
+- **Archive of past storms**: one click shows March 1989, the Halloween storms of 2003, the Starlink loss in February 2022 and the G5 storm of May 2024 (or any date since 1932) in the same chart, with a short note on each. Links like [`?archive=2024-05-09`](https://kp.eviere.de/?archive=2024-05-09) open a period directly.
 - **Solar activity and drag**: the daily solar radio flux F10.7 since 2019 with its 81-day mean and NOAA's 27-day outlook. The shaded period shows ESA's OPS-SAT in orbit, from its launch at solar minimum in December 2019 to its re-entry in May 2024, which ESA attributes to the unexpectedly strong rise in solar activity.
 - **Aurora scale**: how far towards the equator the aurora reaches at each level, in geomagnetic latitude after the NOAA Space Weather Scales, plus a rough guide for Germany.
 - **Effects on spacecraft**: what each storm level means for satellite operations, navigation and radio, after the NOAA Space Weather Scales, with the loss of 38 Starlink satellites in a minor storm in February 2022 as an example.
@@ -133,6 +134,7 @@ python -m unittest
 | `GET /api/kp/history?days=7` | All 3-hour Kp values of the last 1–30 days |
 | `GET /api/kp/forecast` | NOAA's predicted Kp for the coming 3-hour intervals |
 | `GET /api/hp30/history?days=7` | All 30-minute Hp30 values of the last 1–30 days |
+| `GET /api/kp/archive?start=2024-05-09&days=4` | Kp (since 1932) and Hp30 (since 1985) for 1–14 days from a given date |
 | `GET /api/aurora/oval` | OVATION aurora probability per 1° cell for the northern hemisphere, with model and valid time |
 | `GET /api/solar-wind` | Solar wind speed, density, Bz and Bt at L1 over the last 6 hours (5-minute means) |
 | `GET /api/solar-flux` | Daily F10.7 in sfu since September 2019 and NOAA's 27-day outlook |
@@ -184,6 +186,6 @@ Code: [MIT](LICENSE). Kp data: GFZ German Research Centre for Geosciences, CC BY
 
 ## Deutsch
 
-Aurora Watch zeigt den aktuellen geomagnetischen Kp-Index und was er für Polarlichter in Deutschland und für Raumfahrzeuge bedeutet, als Web-Dashboard und als Terminal-Oberfläche. Kp und der halbstündliche Hp30-Index kommen vom GFZ Potsdam (CC BY 4.0); Intervalle, die dort noch fehlen, füllt der geschätzte Kp der NOAA SWPC. Von der NOAA kommen außerdem die Kp-Prognose und der Echtzeit-Sonnenwind am Lagrange-Punkt L1. Ein eigener Abschnitt zeigt den solaren Radiofluss F10.7 seit 2019, der den Luftwiderstand im niedrigen Erdorbit bestimmt, mit der Zeit, in der ESAs OPS-SAT im Orbit war.
+Aurora Watch zeigt den aktuellen geomagnetischen Kp-Index und was er für Polarlichter in Deutschland und für Raumfahrzeuge bedeutet, als Web-Dashboard und als Terminal-Oberfläche. Kp und der halbstündliche Hp30-Index kommen vom GFZ Potsdam (CC BY 4.0); Intervalle, die dort noch fehlen, füllt der geschätzte Kp der NOAA SWPC. Von der NOAA kommen außerdem die Kp-Prognose und der Echtzeit-Sonnenwind am Lagrange-Punkt L1. Ein Archiv zeigt vergangene Stürme wie März 1989 oder Mai 2024 und jedes Datum seit 1932. Ein eigener Abschnitt zeigt den solaren Radiofluss F10.7 seit 2019, der den Luftwiderstand im niedrigen Erdorbit bestimmt, mit der Zeit, in der ESAs OPS-SAT im Orbit war.
 
 Die Website gibt es auch auf Deutsch: [kp.eviere.de/?lang=de](https://kp.eviere.de/?lang=de) oder über den Umschalter oben rechts. Lokal starten: `pip install -r requirements.txt`, dann `python web.py` (http://localhost:8000) oder `python tui.py`.
