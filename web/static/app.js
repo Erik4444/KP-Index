@@ -284,11 +284,9 @@ const STRINGS = {
 const params = new URLSearchParams(location.search);
 const lang = params.get('lang') === 'de' ? 'de' : 'en';
 const T = STRINGS[lang];
-// ?palette=pastel or ?palette=pastel-light previews another colour palette from style.css
-if (params.has('palette')) document.documentElement.dataset.palette = params.get('palette');
 const $ = id => document.getElementById(id);
 const rootStyle = getComputedStyle(document.documentElement);
-const narrowScreen = matchMedia('(max-width: 640px)');
+const narrowScreen = matchMedia('(max-width: 700px)');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const hasChartJs = typeof Chart !== 'undefined';
 
@@ -320,6 +318,15 @@ const levelColor = level => cssVar(`--c-${level}`);
 
 function withAlpha(hex, alpha) {
   return hex + Math.round(alpha * 255).toString(16).padStart(2, '0');
+}
+
+// Mixes a tone towards the text colour; gives the pale pastel bars a visible edge
+function shade(hex, amount = 0.35) {
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const text = rgb(cssVar('--text'));
+  return '#' + rgb(hex)
+    .map((v, i) => Math.round(v + (text[i] - v) * amount).toString(16).padStart(2, '0'))
+    .join('');
 }
 
 async function getJson(url) {
@@ -364,7 +371,7 @@ const peakOf = readings => readings.reduce((a, b) => (b.kp > a.kp ? b : a));
 function applyLanguage() {
   document.documentElement.lang = lang;
   document.querySelectorAll('.lang-switch a').forEach(a => {
-    // Keep other parameters such as ?palette= when switching the language
+    // Keep any other URL parameters when switching the language
     const target = new URLSearchParams(params);
     target.set('lang', a.hreflang);
     a.href = `?${target}`;
@@ -550,7 +557,7 @@ const stormLine = {
   beforeDatasetsDraw({ ctx, chartArea, scales }) {
     const y = Math.round(scales.y.getPixelForValue(STORM_THRESHOLD)) + 0.5;
     ctx.save();
-    ctx.strokeStyle = withAlpha(levelColor('minor'), 0.6);
+    ctx.strokeStyle = withAlpha(cssVar('--accent'), 0.8);
     ctx.lineWidth = 1;
     ctx.setLineDash([5, 4]);
     ctx.beginPath();
@@ -569,15 +576,15 @@ const nowLine = {
     if (now < scales.x.min || now > scales.x.max) return;
     const x = Math.round(scales.x.getPixelForValue(now)) + 0.5;
     ctx.save();
-    ctx.strokeStyle = cssVar('--text-faint');
-    ctx.fillStyle = cssVar('--text-faint');
+    ctx.strokeStyle = cssVar('--text-muted');
+    ctx.fillStyle = cssVar('--text-muted');
     ctx.lineWidth = 1;
     ctx.setLineDash([2, 3]);
     ctx.beginPath();
     ctx.moveTo(x, chartArea.top);
     ctx.lineTo(x, chartArea.bottom);
     ctx.stroke();
-    ctx.font = `600 10px ${Chart.defaults.font.family}`;
+    ctx.font = `11px ${cssVar('--font-mono')}`;
     ctx.textAlign = 'center';
     ctx.fillText(T.nowMarker, x, chartArea.top - 4);
     ctx.restore();
@@ -594,8 +601,8 @@ function hatch(c, color) {
     tile.width = tile.height = size * ratio;
     const g = tile.getContext('2d');
     g.scale(ratio, ratio);
-    g.strokeStyle = withAlpha(color, 0.75);
-    g.lineWidth = 1.25;
+    g.strokeStyle = shade(color);
+    g.lineWidth = 1;
     g.beginPath();
     for (const offset of [-size, 0, size]) {  // three diagonals keep the tile seamless
       g.moveTo(offset, size);
@@ -613,7 +620,7 @@ function barBackground(ctx) {
   const point = ctx.raw;
   if (!point) return 'transparent';
   const color = levelColor(point.reading.color);
-  return point.kind === 'forecast' ? hatch(ctx.chart, color) : withAlpha(color, 0.85);
+  return point.kind === 'forecast' ? hatch(ctx.chart, color) : color;
 }
 
 // Label every 3 h … 10 days, whichever keeps the axis readable; ≥ 24 h lands on midnight UTC
@@ -678,7 +685,7 @@ function renderChart() {
   const border = cssVar('--border');
   const narrow = narrowScreen.matches;
   const dense = chartData.days > 3 || narrow;
-  const tickFont = { size: narrow ? 11 : 12 };
+  const tickFont = { size: narrow ? 11 : 12, family: cssVar('--font-mono') };
 
   if (chart) chart.destroy();
   chart = new Chart($('kp-chart'), {
@@ -690,10 +697,9 @@ function renderChart() {
           data: bars,
           halfWidth: KP_MS / 2,
           backgroundColor: barBackground,
-          // Only forecast bars get an outline, so the hatching reads as a bar
-          borderColor: ({ raw }) => (raw ? withAlpha(levelColor(raw.reading.color), 0.7) : 'transparent'),
-          borderWidth: ({ raw }) => (raw?.kind === 'forecast' ? 1 : 0),
-          borderRadius: 2,
+          borderColor: ({ raw }) => (raw ? shade(levelColor(raw.reading.color)) : 'transparent'),
+          borderWidth: 1,
+          borderRadius: 0,
           borderSkipped: false,
           barPercentage: 0.85,
           categoryPercentage: 0.9,
@@ -729,6 +735,7 @@ function renderChart() {
           titleColor: cssVar('--text'),
           bodyColor: cssVar('--text-muted'),
           padding: 10,
+          cornerRadius: 0,
           displayColors: false,
           callbacks: {
             title: items => {
@@ -832,7 +839,7 @@ async function updateChart() {
 
 if (hasChartJs) {
   Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
-  Chart.defaults.font.size = 11;
+  Chart.defaults.font.size = 12;
 
   // Hovering anywhere inside an interval picks that interval's Kp bar and Hp30 value
   Chart.Interaction.modes.interval = (c, event) => {
