@@ -14,6 +14,12 @@ const HP30_MS = HOUR_MS / 2;
 const L1_DISTANCE_KM = 1.5e6;
 // Halfway between 4+ (4.33) and 5− (4.67): every bar above it is at least G1
 const STORM_THRESHOLD = 4.5;
+// Night shading: dark enough for aurora once the Sun is 12° below the horizon
+// (nautical twilight), seen from the middle of Germany
+const GERMANY = { lat: 51, lon: 10 };
+const DARK_SUN_ELEVATION = -12;
+// Bars at least this wide (px) carry their value as a label
+const LABEL_MIN_BAR_PX = 16;
 
 const LEVELS = ['quiet', 'unsettled', 'active', 'minor', 'moderate', 'strong', 'severe', 'extreme'];
 const STORM_LEVELS = LEVELS.slice(3);  // G1 … G5
@@ -253,7 +259,8 @@ const STRINGS = {
       legendStorm: 'Sturm (ab Kp 5−)',
       legendForecast: 'Prognose (NOAA)',
       legendHp30: 'Hp30 (30 Min.)',
-      chartNote: 'Zeiten in UTC. Jeder Balken ist ein Drei-Stunden-Intervall; Balken über der gestrichelten Linie erreichen Sturmstärke. Schraffierte Balken rechts von „jetzt“ sind die Prognose der NOAA.',
+      legendNight: 'Dunkel in Mitteldeutschland',
+      chartNote: 'Zeiten in UTC. Jeder Balken ist ein Drei-Stunden-Intervall; Balken über der gestrichelten Linie erreichen Sturmstärke. Schraffierte Balken rechts von „jetzt“ sind die Prognose der NOAA. Grau hinterlegt: In der Mitte Deutschlands steht die Sonne mehr als 12° unter dem Horizont, dunkel genug für Polarlicht.',
       scaleTitle: 'Polarlicht-Sichtbarkeit nach Kp-Stufe',
       thKp: 'Kp',
       thLevel: 'Stufe',
@@ -281,11 +288,12 @@ const STRINGS = {
 
 // ─── Setup ────────────────────────────────────────────────────────────────────
 
-const lang = new URLSearchParams(location.search).get('lang') === 'de' ? 'de' : 'en';
+const params = new URLSearchParams(location.search);
+const lang = params.get('lang') === 'de' ? 'de' : 'en';
 const T = STRINGS[lang];
 const $ = id => document.getElementById(id);
 const rootStyle = getComputedStyle(document.documentElement);
-const narrowScreen = matchMedia('(max-width: 640px)');
+const narrowScreen = matchMedia('(max-width: 700px)');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const hasChartJs = typeof Chart !== 'undefined';
 
@@ -317,6 +325,15 @@ const levelColor = level => cssVar(`--c-${level}`);
 
 function withAlpha(hex, alpha) {
   return hex + Math.round(alpha * 255).toString(16).padStart(2, '0');
+}
+
+// Mixes a tone towards the text colour; gives the pale pastel bars a visible edge
+function shade(hex, amount = 0.35) {
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const text = rgb(cssVar('--text'));
+  return '#' + rgb(hex)
+    .map((v, i) => Math.round(v + (text[i] - v) * amount).toString(16).padStart(2, '0'))
+    .join('');
 }
 
 async function getJson(url) {
@@ -361,6 +378,10 @@ const peakOf = readings => readings.reduce((a, b) => (b.kp > a.kp ? b : a));
 function applyLanguage() {
   document.documentElement.lang = lang;
   document.querySelectorAll('.lang-switch a').forEach(a => {
+    // Keep any other URL parameters when switching the language
+    const target = new URLSearchParams(params);
+    target.set('lang', a.hreflang);
+    a.href = `?${target}`;
     if (a.hreflang === lang) a.setAttribute('aria-current', 'true');
     else a.removeAttribute('aria-current');
   });
@@ -543,7 +564,7 @@ const stormLine = {
   beforeDatasetsDraw({ ctx, chartArea, scales }) {
     const y = Math.round(scales.y.getPixelForValue(STORM_THRESHOLD)) + 0.5;
     ctx.save();
-    ctx.strokeStyle = withAlpha(levelColor('minor'), 0.6);
+    ctx.strokeStyle = withAlpha(cssVar('--accent'), 0.8);
     ctx.lineWidth = 1;
     ctx.setLineDash([5, 4]);
     ctx.beginPath();
@@ -562,17 +583,100 @@ const nowLine = {
     if (now < scales.x.min || now > scales.x.max) return;
     const x = Math.round(scales.x.getPixelForValue(now)) + 0.5;
     ctx.save();
-    ctx.strokeStyle = cssVar('--text-faint');
-    ctx.fillStyle = cssVar('--text-faint');
+    ctx.strokeStyle = cssVar('--text-muted');
+    ctx.fillStyle = cssVar('--text-muted');
     ctx.lineWidth = 1;
     ctx.setLineDash([2, 3]);
     ctx.beginPath();
     ctx.moveTo(x, chartArea.top);
     ctx.lineTo(x, chartArea.bottom);
     ctx.stroke();
-    ctx.font = `600 10px ${Chart.defaults.font.family}`;
+    ctx.font = `11px ${cssVar('--font-mono')}`;
     ctx.textAlign = 'center';
-    ctx.fillText(T.nowMarker, x, chartArea.top - 4);
+    ctx.fillText(T.nowMarker, x, chartArea.top - 6);
+    ctx.restore();
+  },
+};
+
+// Sun elevation in degrees, low-precision formula of the Astronomical Almanac
+// (good to a fraction of a degree, plenty for shading nights)
+function sunElevation(ms, latDeg, lonDeg) {
+  const rad = Math.PI / 180;
+  const d = ms / 86_400_000 - 10_957.5;  // days since J2000.0
+  const g = (357.529 + 0.98560028 * d) * rad;
+  const lambda = (280.459 + 0.98564736 * d + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * rad;
+  const epsilon = (23.439 - 0.00000036 * d) * rad;
+  const rightAscension = Math.atan2(Math.cos(epsilon) * Math.sin(lambda), Math.cos(lambda));
+  const declination = Math.asin(Math.sin(epsilon) * Math.sin(lambda));
+  const hourAngle = (280.46061837 + 360.98564736629 * d + lonDeg) * rad - rightAscension;
+  const lat = latDeg * rad;
+  return Math.asin(
+    Math.sin(lat) * Math.sin(declination) + Math.cos(lat) * Math.cos(declination) * Math.cos(hourAngle),
+  ) / rad;
+}
+
+// Time spans in which it is dark in central Germany, sampled every 10 minutes
+const darkCache = new Map();
+function darkIntervals(from, to) {
+  const key = `${from}-${to}`;
+  if (!darkCache.has(key)) {
+    const step = 10 * 60 * 1000;
+    const spans = [];
+    let start = null;
+    for (let t = from; t <= to; t += step) {
+      const dark = sunElevation(t, GERMANY.lat, GERMANY.lon) < DARK_SUN_ELEVATION;
+      if (dark && start === null) start = t;
+      if (!dark && start !== null) {
+        spans.push([start, t]);
+        start = null;
+      }
+    }
+    if (start !== null) spans.push([start, to]);
+    darkCache.clear();
+    darkCache.set(key, spans);
+  }
+  return darkCache.get(key);
+}
+
+// Night bands, drawn first so grid lines and bars stay on top
+const nightBands = {
+  id: 'nightBands',
+  beforeDraw({ ctx, chartArea: area, scales: { x } }) {
+    if (!area) return;
+    ctx.save();
+    ctx.fillStyle = cssVar('--bg-raised');
+    for (const [from, to] of darkIntervals(x.min, x.max)) {
+      const left = Math.max(area.left, x.getPixelForValue(from));
+      const right = Math.min(area.right, x.getPixelForValue(to));
+      if (right > left) ctx.fillRect(left, area.top, right - left, area.bottom - area.top);
+    }
+    ctx.restore();
+  },
+};
+
+// Value on top of each bar when there is room, otherwise only on the highest measured one
+const valueLabels = {
+  id: 'valueLabels',
+  afterDatasetsDraw(c) {
+    const bars = c.getDatasetMeta(0).data;
+    const points = c.data.datasets[0].data;
+    if (!bars.length) return;
+    const roomy = bars[0].width >= LABEL_MIN_BAR_PX;
+    let peak = -1;
+    points.forEach((p, i) => {
+      if (p.kind === 'measured' && (peak < 0 || p.y > points[peak].y)) peak = i;
+    });
+
+    const { ctx } = c;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    bars.forEach((bar, i) => {
+      if (!roomy && i !== peak) return;
+      ctx.font = `${i === peak ? 700 : 400} 11px ${cssVar('--font-mono')}`;
+      ctx.fillStyle = i === peak ? cssVar('--text') : cssVar('--text-muted');
+      ctx.fillText(kpThirds(points[i].y), bar.x, bar.y - 3);
+    });
     ctx.restore();
   },
 };
@@ -587,8 +691,8 @@ function hatch(c, color) {
     tile.width = tile.height = size * ratio;
     const g = tile.getContext('2d');
     g.scale(ratio, ratio);
-    g.strokeStyle = withAlpha(color, 0.75);
-    g.lineWidth = 1.25;
+    g.strokeStyle = shade(color);
+    g.lineWidth = 1;
     g.beginPath();
     for (const offset of [-size, 0, size]) {  // three diagonals keep the tile seamless
       g.moveTo(offset, size);
@@ -606,7 +710,7 @@ function barBackground(ctx) {
   const point = ctx.raw;
   if (!point) return 'transparent';
   const color = levelColor(point.reading.color);
-  return point.kind === 'forecast' ? hatch(ctx.chart, color) : withAlpha(color, 0.85);
+  return point.kind === 'forecast' ? hatch(ctx.chart, color) : color;
 }
 
 // Label every 3 h … 10 days, whichever keeps the axis readable; ≥ 24 h lands on midnight UTC
@@ -671,7 +775,7 @@ function renderChart() {
   const border = cssVar('--border');
   const narrow = narrowScreen.matches;
   const dense = chartData.days > 3 || narrow;
-  const tickFont = { size: narrow ? 11 : 12 };
+  const tickFont = { size: narrow ? 11 : 12, family: cssVar('--font-mono') };
 
   if (chart) chart.destroy();
   chart = new Chart($('kp-chart'), {
@@ -683,10 +787,9 @@ function renderChart() {
           data: bars,
           halfWidth: KP_MS / 2,
           backgroundColor: barBackground,
-          // Only forecast bars get an outline, so the hatching reads as a bar
-          borderColor: ({ raw }) => (raw ? withAlpha(levelColor(raw.reading.color), 0.7) : 'transparent'),
-          borderWidth: ({ raw }) => (raw?.kind === 'forecast' ? 1 : 0),
-          borderRadius: 2,
+          borderColor: ({ raw }) => (raw ? shade(levelColor(raw.reading.color)) : 'transparent'),
+          borderWidth: 1,
+          borderRadius: 0,
           borderSkipped: false,
           barPercentage: 0.85,
           categoryPercentage: 0.9,
@@ -711,7 +814,7 @@ function renderChart() {
       responsive: true,
       maintainAspectRatio: false,
       animation: reducedMotion ? false : { duration: 300 },
-      layout: { padding: { top: 14 } },
+      layout: { padding: { top: 22 } },
       interaction: { mode: 'interval', intersect: false },
       plugins: {
         legend: { display: false },
@@ -722,6 +825,7 @@ function renderChart() {
           titleColor: cssVar('--text'),
           bodyColor: cssVar('--text-muted'),
           padding: 10,
+          cornerRadius: 0,
           displayColors: false,
           callbacks: {
             title: items => {
@@ -778,7 +882,7 @@ function renderChart() {
         },
       },
     },
-    plugins: [stormLine, nowLine],
+    plugins: [nightBands, stormLine, valueLabels, nowLine],
   });
 
   const peak = peakOf(chartData.kp);
@@ -825,7 +929,7 @@ async function updateChart() {
 
 if (hasChartJs) {
   Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
-  Chart.defaults.font.size = 11;
+  Chart.defaults.font.size = 12;
 
   // Hovering anywhere inside an interval picks that interval's Kp bar and Hp30 value
   Chart.Interaction.modes.interval = (c, event) => {
