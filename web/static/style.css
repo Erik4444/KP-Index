@@ -294,6 +294,9 @@ a:hover { color: var(--accent); }
 
 .oval-text h2 { margin-bottom: 1rem; }
 .oval-lead { max-width: 46ch; font-size: 18px; color: var(--text-muted); }
+.flux-lead { max-width: 68ch; font-size: 18px; color: var(--text-muted); }
+.flux-meta { margin: 1.5rem 0 2.5rem; }
+.flux-wrap { height: 320px; }
 
 .oval-legend {
   display: flex;
@@ -452,6 +455,11 @@ a:hover { color: var(--accent); }
   height: 2px;
   background: var(--hp30);
 }
+.key[hidden] { display: none; }
+.key-flux::before { height: 1px; background: var(--text-faint); }
+.key-flux-mean::before { height: 2px; background: var(--text); }
+.key-flux-outlook::before { height: 0; border-top: 2px dashed var(--accent); }
+.key-opssat::before { background: color-mix(in srgb, var(--hp30) 14%, var(--bg)); border: 1px solid color-mix(in srgb, var(--hp30) 40%, var(--bg)); }
 
 .legend-toggles {
   display: flex;
@@ -581,6 +589,8 @@ button.key[aria-pressed="true"] {
 
   .oval-layout { grid-template-columns: 1fr; gap: 1.5rem; }
   .oval-lead { font-size: 17px; }
+  .flux-lead { font-size: 17px; }
+  .flux-wrap { height: 260px; }
 
   .wind-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 1.25rem; }
   .tile-value { font-size: 24px; }

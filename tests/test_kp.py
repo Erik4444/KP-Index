@@ -3,7 +3,9 @@ from datetime import datetime, timedelta, timezone
 
 from kp.client import (
     aggregate_solar_wind,
+    merge_flux,
     merge_readings,
+    parse_27day_outlook,
     parse_noaa,
     parse_noaa_forecast,
     parse_ovation,
@@ -154,3 +156,30 @@ class SwarmParserTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+OUTLOOK = """:Product: 27-day Space Weather Outlook Table 27DO.txt
+:Issued: 2026 Nov 30 0508 UTC
+#   UTC      Radio Flux   Planetary   Largest
+#  Date       10.7 cm      A Index    Kp Index
+2026 Nov 30     105           8          3
+2026 Dec 04     105          25          5
+"""
+
+
+class SolarFluxTest(unittest.TestCase):
+    def test_outlook_table(self):
+        issued, days = parse_27day_outlook(OUTLOOK)
+        self.assertEqual(issued, datetime(2026, 11, 30, 5, 8, tzinfo=timezone.utc))
+        self.assertEqual([(str(d.day), d.f107, d.ap, d.kp_max) for d in days],
+                         [("2026-11-30", 105.0, 8, 3), ("2026-12-04", 105.0, 25, 5)])
+
+    def test_gfz_first_noaa_noon_fills_the_rest(self):
+        gfz = {"datetime": ["2026-11-28T00:00:00Z", "2026-11-29T00:00:00Z"], "Fobs": [100.6, -1]}
+        noaa = [
+            {"time_tag": "2026-11-28T20:00:00", "flux": 99.0, "reporting_schedule": "Noon"},
+            {"time_tag": "2026-11-29T20:00:00", "flux": 102.0, "reporting_schedule": "Noon"},
+            {"time_tag": "2026-11-30T17:00:00", "flux": 103.0, "reporting_schedule": "Morning"},
+        ]
+        daily = merge_flux(gfz, noaa)
+        self.assertEqual({str(d): v for d, v in daily.items()}, {"2026-11-28": 100.6, "2026-11-29": 102.0})

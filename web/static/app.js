@@ -132,6 +132,18 @@ const STRINGS = {
     chartLabel: (from, to, max, at) =>
       `Bar chart of Kp values from ${from} to ${to} UTC. Highest measured value: Kp ${max} (${at}).`,
     chartForecastLabel: (max) => ` NOAA forecast up to Kp ${max}.`,
+    fluxLatest: (v, day) => `${v} sfu · ${day}`,
+    fluxValue: v => `${v} sfu`,
+    fluxRange: (lo, hi) => (lo === hi ? `${lo} sfu` : `${lo}–${hi} sfu`),
+    fluxKp: (kp, day) => `Kp ${kp} · ${day}`,
+    fluxOutlookKey: day => `27-day outlook (NOAA, ${day})`,
+    tipFluxDaily: v => `Daily value: ${v} sfu`,
+    tipFluxMean: v => `81-day mean: ${v} sfu`,
+    tipFluxOutlook: (v, ap, kp) => `NOAA outlook: ${v} sfu · Ap ${ap} · Kp up to ${kp}`,
+    errorFlux: 'The solar flux data could not be loaded.',
+    fluxLabel: (from, to, max, at) =>
+      `Line chart of the daily solar radio flux F10.7 from ${from} to ${to}, with its 81-day mean and NOAA's 27-day outlook. Highest daily value: ${max} sfu on ${at}.`,
+    fluxOpsSatLabel: ' Shaded: OPS-SAT in orbit, December 2019 to May 2024.',
   },
 
   de: {
@@ -233,6 +245,18 @@ const STRINGS = {
     chartLabel: (from, to, max, at) =>
       `Balkendiagramm der Kp-Werte von ${from} bis ${to} UTC. Höchster gemessener Wert: Kp ${max} (${at}).`,
     chartForecastLabel: (max) => ` NOAA-Prognose bis Kp ${max}.`,
+    fluxLatest: (v, day) => `${v} sfu · ${day}`,
+    fluxValue: v => `${v} sfu`,
+    fluxRange: (lo, hi) => (lo === hi ? `${lo} sfu` : `${lo}–${hi} sfu`),
+    fluxKp: (kp, day) => `Kp ${kp} · ${day}`,
+    fluxOutlookKey: day => `27-Tage-Vorschau (NOAA, ${day})`,
+    tipFluxDaily: v => `Tageswert: ${v} sfu`,
+    tipFluxMean: v => `81-Tage-Mittel: ${v} sfu`,
+    tipFluxOutlook: (v, ap, kp) => `NOAA-Vorschau: ${v} sfu · Ap ${ap} · Kp bis ${kp}`,
+    errorFlux: 'Die Daten zur Sonnenaktivität konnten nicht geladen werden.',
+    fluxLabel: (from, to, max, at) =>
+      `Liniendiagramm des täglichen solaren Radioflusses F10.7 vom ${from} bis ${to}, mit 81-Tage-Mittel und 27-Tage-Vorschau der NOAA. Höchster Tageswert: ${max} sfu am ${at}.`,
+    fluxOpsSatLabel: ' Hinterlegt: OPS-SAT im Orbit, Dezember 2019 bis Mai 2024.',
     static: {
       title: 'Aurora Watch – Kp-Index-Monitor',
       tagline: 'Kp-Index-Monitor · Deutschland',
@@ -276,6 +300,20 @@ const STRINGS = {
       legendHp30: 'Hp30 (30 Min.)',
       legendNight: 'Dunkel in Mitteldeutschland',
       chartNote: 'Zeiten in UTC. Jeder Balken ist ein Drei-Stunden-Intervall; Balken über der gestrichelten Linie erreichen Sturmstärke. Schraffierte Balken rechts von „jetzt“ sind die Prognose der NOAA. Grau hinterlegt: In der Mitte Deutschlands steht die Sonne mehr als 12° unter dem Horizont, dunkel genug für Polarlicht.',
+      fluxTitle: 'Sonnenaktivität und Luftwiderstand',
+      fluxLead: 'Die UV-Strahlung der Sonne heizt die obere Atmosphäre auf und lässt sie sich ausdehnen. Satelliten im niedrigen Erdorbit fliegen dann durch dichtere Luft, werden stärker abgebremst und verlieren schneller an Höhe. Das übliche Maß für diese Sonnenaktivität ist F10.7, die Radiostrahlung der Sonne bei 10,7 cm Wellenlänge.',
+      fluxAll: 'Seit 2019',
+      fluxYear: '12 Monate',
+      fluxLatestLabel: 'F10.7, letzter Tag',
+      fluxMeanLabel: 'Mittel der letzten 81 Tage',
+      fluxOutlookLabel: 'Nächste 27 Tage (NOAA)',
+      fluxKpLabel: 'Höchster erwarteter Kp',
+      legendFluxDaily: 'Tageswert',
+      legendFluxMean: '81-Tage-Mittel',
+      legendFluxOutlook: '27-Tage-Vorschau (NOAA)',
+      legendOpsSat: 'OPS-SAT im Orbit',
+      opsSatExample: '<strong>OPS-SAT:</strong> Das fliegende Labor der ESA startete am 18. Dezember 2019, im Monat des Sonnenminimums, in eine Bahn in 515 km Höhe. Seine Mission endete mit dem Wiedereintritt in der Nacht vom 22. auf den 23. Mai 2024. Nach Angaben der ESA erhöhte der unerwartet starke Anstieg der Sonnenaktivität ab Anfang 2024 den Luftwiderstand und leitete den frühen Abstieg ein (<a href="https://www.esa.int/articles/about-us/directorates/operations/mission-complete-for-esa-s-ops-sat-flying-laboratory">ESA</a>).',
+      fluxNote: 'F10.7 wird täglich um 20 UTC, zur Mittagszeit vor Ort, am Dominion Radio Astrophysical Observatory in Penticton, Kanada, gemessen, in Solar Flux Units (1 sfu = 10⁻²² W m⁻² Hz⁻¹). Im Sonnenminimum liegt der Wert um 70 sfu. Er folgt der extremen UV-Strahlung der Sonne, die in der Thermosphäre absorbiert wird und sich vom Boden aus nicht messen lässt. Dichtemodelle wie NRLMSISE-00 verwenden F10.7 zusammen mit dem geomagnetischen Ap-Index. Das 81-Tage-Mittel glättet die 27-tägige Rotation der Sonne; auch die Vorschau der NOAA beruht auf ihr, denn aktive Regionen kommen nach etwa 27 Tagen wieder in Sicht.',
       levelsTitle: 'Was die Sturmstufen bedeuten',
       thLevel: 'Stufe',
       thAurora: 'Polarlicht in Deutschland¹',
@@ -291,7 +329,7 @@ const STRINGS = {
       dataP1: 'Kp und Hp30 kommen vom <a href="https://kp.gfz.de/">GFZ Potsdam</a>, das den offiziellen Kp-Index erstellt. Das GFZ veröffentlicht vorläufige Werte nahezu in Echtzeit und ersetzt sie später durch endgültige.',
       dataP2: 'Hat das GFZ ein Intervall noch nicht veröffentlicht, greift der Monitor auf den <a href="https://www.swpc.noaa.gov/products/planetary-k-index">geschätzten planetaren Kp</a> des Space Weather Prediction Center (SWPC) der NOAA zurück. Auch die Kp-Prognose, der Echtzeit-Sonnenwind und das Polarlicht-Modell OVATION stammen vom SWPC. Ein Fingertipp oder Mauszeiger auf einem Balken zeigt, woher sein Wert stammt.',
       dataP3: 'Der Server hält die Quelldaten einige Minuten im Cache, die Seite aktualisiert sich alle drei Minuten. Die JSON-API dahinter ist unter <a href="/docs">/docs</a> dokumentiert.',
-      footerData: 'Kp und Hp30: <a href="https://kp.gfz.de/">GFZ German Research Centre for Geosciences</a> (<a href="https://doi.org/10.5880/Kp.0001">Matzka et al., 2021</a>; <a href="https://doi.org/10.22541/essoar.171838396.68563140/v1">Yamazaki et al., 2024</a>), Lizenz <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>. Geschätzter Kp, Prognose, Sonnenwind und Polarlicht-Modell OVATION: <a href="https://www.swpc.noaa.gov/">NOAA SWPC</a>. Swarm-Daten bereitgestellt von der Europäischen Weltraumorganisation (ESA) über <a href="https://vires.services/">VirES</a>. Küstenlinien: <a href="https://www.naturalearthdata.com/">Natural Earth</a>.',
+      footerData: 'Kp und Hp30: <a href="https://kp.gfz.de/">GFZ German Research Centre for Geosciences</a> (<a href="https://doi.org/10.5880/Kp.0001">Matzka et al., 2021</a>; <a href="https://doi.org/10.22541/essoar.171838396.68563140/v1">Yamazaki et al., 2024</a>), Lizenz <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>. Geschätzter Kp, Prognose, Sonnenwind und Polarlicht-Modell OVATION: <a href="https://www.swpc.noaa.gov/">NOAA SWPC</a>. F10.7: Dominion Radio Astrophysical Observatory, Penticton, über GFZ und NOAA SWPC. Swarm-Daten bereitgestellt von der Europäischen Weltraumorganisation (ESA) über <a href="https://vires.services/">VirES</a>. Küstenlinien: <a href="https://www.naturalearthdata.com/">Natural Earth</a>.',
       footerProject: 'Die Polarlicht-Hinweise sind grobe Anhaltspunkte, keine Vorhersage. Open Source (MIT) auf <a href="https://github.com/Erik4444/KP-Index">GitHub</a>.',
     },
   },
@@ -312,6 +350,8 @@ const fmt = {
   dateTime: new Intl.DateTimeFormat(T.locale, { timeZone: 'UTC', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }),
   time: new Intl.DateTimeFormat(T.locale, { timeZone: 'UTC', hour: '2-digit', minute: '2-digit' }),
   day: new Intl.DateTimeFormat(T.locale, { timeZone: 'UTC', day: 'numeric', month: 'short' }),
+  date: new Intl.DateTimeFormat(T.locale, { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' }),
+  month: new Intl.DateTimeFormat(T.locale, { timeZone: 'UTC', month: 'short' }),
   kp: new Intl.NumberFormat(T.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
   whole: new Intl.NumberFormat(T.locale, { maximumFractionDigits: 0 }),
   tenth: new Intl.NumberFormat(T.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
@@ -1282,6 +1322,210 @@ async function updateChart() {
   renderOutlook();
 }
 
+// ─── Solar activity ───────────────────────────────────────────────────────────
+
+const DAY_MS = 24 * HOUR_MS;
+// OPS-SAT from launch to the end of its mission
+const OPS_SAT = { from: Date.UTC(2019, 11, 18), to: Date.UTC(2024, 4, 23) };
+const FLUX_MEAN_DAYS = 81;
+
+let flux = null;
+let fluxChart = null;
+let fluxRange = 'all';  // 'all' since 2019, or 'year'
+let fluxLoadedAt = 0;
+
+// Centred running mean; days with too many gaps in their window stay empty
+function centredMean(values, window) {
+  const half = (window - 1) / 2;
+  const sums = [0];
+  const counts = [0];
+  values.forEach(v => {
+    sums.push(sums.at(-1) + (v ?? 0));
+    counts.push(counts.at(-1) + (v == null ? 0 : 1));
+  });
+  return values.map((_, i) => {
+    if (i < half || i >= values.length - half) return null;
+    const n = counts[i + half + 1] - counts[i - half];
+    return n >= window * 0.75 ? (sums[i + half + 1] - sums[i - half]) / n : null;
+  });
+}
+
+function fluxSeries() {
+  const start = Date.parse(flux.start);
+  const point = (i, y) => ({ x: start + i * DAY_MS + DAY_MS / 2, y });
+  const daily = flux.values.map((v, i) => point(i, v));
+  const mean = centredMean(flux.values, FLUX_MEAN_DAYS).map((v, i) => point(i, v));
+  const outlook = flux.outlook.map(d => ({ x: Date.parse(d.day) + DAY_MS / 2, y: d.f107, day: d }));
+  return { daily, mean, outlook };
+}
+
+// Shaded period in which OPS-SAT was in orbit
+const opsSatBand = {
+  id: 'opsSatBand',
+  beforeDatasetsDraw({ ctx, chartArea, scales }) {
+    const from = Math.max(scales.x.getPixelForValue(OPS_SAT.from), chartArea.left);
+    const to = Math.min(scales.x.getPixelForValue(OPS_SAT.to), chartArea.right);
+    if (to <= from) return;
+    ctx.save();
+    ctx.fillStyle = withAlpha(cssVar('--hp30'), 0.12);
+    ctx.fillRect(from, chartArea.top, to - from, chartArea.bottom - chartArea.top);
+    ctx.fillStyle = cssVar('--hp30');
+    ctx.font = `11px ${cssVar('--font-mono')}`;
+    ctx.textBaseline = 'top';
+    ctx.fillText('OPS-SAT', from + 6, chartArea.top + 6);
+    ctx.restore();
+  },
+};
+
+// Since 2019: one tick per year; 12 months: one per month. Every other one on small screens.
+function fluxTicks(scale) {
+  const step = narrowScreen.matches ? 2 : 1;
+  const first = new Date(scale.min);
+  const ticks = [];
+  if (fluxRange === 'all') {
+    for (let y = first.getUTCFullYear() + 1; Date.UTC(y, 0, 1) <= scale.max; y += step) {
+      ticks.push({ value: Date.UTC(y, 0, 1) });
+    }
+  } else {
+    for (let m = first.getUTCMonth() + 1; ; m += step) {
+      const t = Date.UTC(first.getUTCFullYear(), m, 1);
+      if (t > scale.max) break;
+      ticks.push({ value: t });
+    }
+  }
+  scale.ticks = ticks;
+}
+
+function fluxTickLabel(ms) {
+  const t = new Date(ms);
+  if (fluxRange === 'all') return t.getUTCFullYear();
+  return t.getUTCMonth() === 0 ? [fmt.month.format(t), t.getUTCFullYear()] : fmt.month.format(t);
+}
+
+function renderFluxText() {
+  const start = Date.parse(flux.start);
+  const lastIndex = flux.values.findLastIndex(v => v != null);
+  if (lastIndex >= 0) {
+    $('flux-latest').textContent = T.fluxLatest(
+      fmt.whole.format(flux.values[lastIndex]), fmt.day.format(new Date(start + lastIndex * DAY_MS)));
+  }
+  const recent = flux.values.slice(-FLUX_MEAN_DAYS).filter(v => v != null);
+  if (recent.length) {
+    $('flux-mean').textContent = T.fluxValue(fmt.whole.format(recent.reduce((a, b) => a + b, 0) / recent.length));
+  }
+  if (flux.outlook.length) {
+    const values = flux.outlook.map(d => d.f107);
+    $('flux-outlook').textContent = T.fluxRange(fmt.whole.format(Math.min(...values)), fmt.whole.format(Math.max(...values)));
+    const peak = flux.outlook.reduce((a, b) => (b.kp_max > a.kp_max ? b : a));
+    $('flux-kp').textContent = T.fluxKp(peak.kp_max, fmt.day.format(new Date(Date.parse(peak.day))));
+  }
+  if (flux.outlook_issued) $('flux-outlook-key').textContent = T.fluxOutlookKey(fmt.day.format(new Date(flux.outlook_issued)));
+}
+
+function renderFluxChart() {
+  if (!hasChartJs) return;
+  const { daily, mean, outlook } = fluxSeries();
+  const end = Math.max(daily.at(-1).x, outlook.at(-1)?.x ?? 0) + DAY_MS / 2;
+  const start = fluxRange === 'all' ? Date.parse(flux.start) : end - 365 * DAY_MS;
+  const shown = [...daily, ...outlook].filter(p => p.x >= start && p.y != null);
+  const top = Math.ceil(Math.max(...shown.map(p => p.y)) / 50) * 50;
+  const faint = cssVar('--text-faint');
+  const border = cssVar('--border');
+  const narrow = narrowScreen.matches;
+  const tickFont = { size: narrow ? 11 : 12, family: cssVar('--font-mono') };
+  const line = { pointRadius: 0, pointHoverRadius: 3, halfWidth: DAY_MS / 2, spanGaps: false };
+
+  if (fluxChart) fluxChart.destroy();
+  fluxChart = new Chart($('flux-chart'), {
+    type: 'line',
+    data: {
+      datasets: [
+        { ...line, label: 'daily', data: daily, borderColor: withAlpha(cssVar('--text-muted'), 0.45), borderWidth: 1, order: 2 },
+        { ...line, label: 'mean', data: mean, borderColor: cssVar('--text'), borderWidth: 2, order: 1 },
+        { ...line, label: 'outlook', data: outlook, borderColor: cssVar('--accent'), borderWidth: 1.75, borderDash: [4, 3], order: 0 },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      parsing: false,
+      normalized: true,
+      animation: false,
+      layout: { padding: { top: 22 } },
+      interaction: { mode: 'interval', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: cssVar('--bg-card'),
+          borderColor: cssVar('--border-strong'),
+          borderWidth: 1,
+          titleColor: cssVar('--text'),
+          bodyColor: cssVar('--text-muted'),
+          padding: 10,
+          cornerRadius: 0,
+          displayColors: false,
+          callbacks: {
+            title: items => fmt.date.format(new Date(items[0].raw.x)),
+            label: item => {
+              const value = fmt.whole.format(item.raw.y);
+              if (item.datasetIndex === 0) return T.tipFluxDaily(value);
+              if (item.datasetIndex === 1) return T.tipFluxMean(value);
+              return T.tipFluxOutlook(value, item.raw.day.ap, item.raw.day.kp_max);
+            },
+          },
+        },
+      },
+      scales: {
+        x: {
+          type: 'linear',
+          min: start,
+          max: end,
+          grid: { display: false },
+          border: { color: border },
+          afterBuildTicks: fluxTicks,
+          ticks: { color: faint, font: tickFont, maxRotation: 0, callback: fluxTickLabel },
+        },
+        y: {
+          min: 50,
+          max: Math.max(top, 200),
+          grid: { color: border },
+          border: { display: false },
+          title: { display: !narrow, text: 'F10.7 (sfu)', color: faint, font: tickFont },
+          ticks: { stepSize: 50, color: faint, font: tickFont },
+        },
+      },
+    },
+    plugins: [opsSatBand, nowLine],
+  });
+
+  const peakIndex = daily.reduce((best, p, i) => (p.x >= start && (p.y ?? 0) > (daily[best].y ?? 0) ? i : best),
+    daily.findIndex(p => p.x >= start));
+  document.querySelector('.key-opssat').hidden = fluxRange !== 'all';
+  const label = T.fluxLabel(
+    fmt.date.format(new Date(Math.max(start, daily[0].x))),
+    fmt.date.format(new Date(daily.at(-1).x)),
+    fmt.whole.format(daily[peakIndex].y),
+    fmt.date.format(new Date(daily[peakIndex].x)),
+  );
+  $('flux-chart').setAttribute('aria-label', label + (fluxRange === 'all' ? T.fluxOpsSatLabel : ''));
+}
+
+async function updateFlux() {
+  try {
+    flux = await getJson('/api/solar-flux');
+    fluxLoadedAt = Date.now();
+    $('flux-error').hidden = true;
+    renderFluxText();
+    renderFluxChart();
+  } catch (err) {
+    console.error('Failed to load solar flux:', err);
+    if (!flux) {
+      $('flux-error').textContent = T.errorFlux;
+      $('flux-error').hidden = false;
+    }
+  }
+}
+
 // ─── Wiring ───────────────────────────────────────────────────────────────────
 
 if (hasChartJs) {
@@ -1296,7 +1540,7 @@ if (hasChartJs) {
     const items = [];
     c.data.datasets.forEach((dataset, datasetIndex) => {
       if (!c.isDatasetVisible(datasetIndex)) return;
-      const index = dataset.data.findIndex(p => Math.abs(p.x - x) <= dataset.halfWidth);
+      const index = dataset.data.findIndex(p => p.y != null && Math.abs(p.x - x) <= dataset.halfWidth);
       if (index !== -1) items.push({ element: c.getDatasetMeta(datasetIndex).data[index], datasetIndex, index });
     });
     return items;
@@ -1310,6 +1554,16 @@ document.querySelectorAll('.range button[data-days]').forEach(button => {
       b.setAttribute('aria-pressed', String(b === button));
     });
     updateChart();
+  });
+});
+
+document.querySelectorAll('.flux-range button').forEach(button => {
+  button.addEventListener('click', () => {
+    fluxRange = button.dataset.flux;
+    document.querySelectorAll('.flux-range button').forEach(b => {
+      b.setAttribute('aria-pressed', String(b === button));
+    });
+    if (flux) renderFluxChart();
   });
 });
 
@@ -1348,6 +1602,7 @@ new ResizeObserver(() => requestAnimationFrame(renderOvalMap)).observe($('oval-m
 
 narrowScreen.addEventListener('change', () => {
   if (chartData.kp.length) renderChart();
+  if (flux) renderFluxChart();
 });
 
 function refresh() {
@@ -1355,6 +1610,8 @@ function refresh() {
   updateOval();
   updateChart();
   updateSolarWind();
+  // One value per day: reloading every hour is plenty
+  if (Date.now() - fluxLoadedAt > HOUR_MS) updateFlux();
 }
 
 applyLanguage();

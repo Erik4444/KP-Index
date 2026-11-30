@@ -153,6 +153,35 @@
       <p class="note" data-i18n="chartNote">Times in UTC. Each bar is one three-hour interval; bars above the dashed line reach storm level. Hatched bars to the right of “now” are NOAA's forecast. Grey background: the Sun is more than 12° below the horizon in the middle of Germany, dark enough for aurora.</p>
     </section>
 
+    <section class="section" aria-labelledby="flux-title">
+      <div class="section-head">
+        <h2 id="flux-title" data-i18n="fluxTitle">Solar activity and drag</h2>
+        <div class="range flux-range" role="group" aria-label="Time range" data-i18n-aria="rangeLabel">
+          <button type="button" data-flux="all" aria-pressed="true" data-i18n="fluxAll">Since 2019</button>
+          <button type="button" data-flux="year" aria-pressed="false" data-i18n="fluxYear">12 months</button>
+        </div>
+      </div>
+      <p class="flux-lead" data-i18n="fluxLead">The Sun's ultraviolet radiation heats the upper atmosphere and makes it expand. Satellites in low Earth orbit then fly through denser air, are slowed down more and lose altitude faster. The usual measure of this solar activity is F10.7, the Sun's radio flux at a wavelength of 10.7 cm.</p>
+      <dl class="status-meta flux-meta">
+        <div><dt data-i18n="fluxLatestLabel">F10.7, latest day</dt><dd id="flux-latest">–</dd></div>
+        <div><dt data-i18n="fluxMeanLabel">Mean of the last 81 days</dt><dd id="flux-mean">–</dd></div>
+        <div><dt data-i18n="fluxOutlookLabel">Next 27 days (NOAA)</dt><dd id="flux-outlook">–</dd></div>
+        <div><dt data-i18n="fluxKpLabel">Largest Kp expected</dt><dd id="flux-kp">–</dd></div>
+      </dl>
+      <div class="chart-wrap flux-wrap">
+        <canvas id="flux-chart" role="img" aria-label="Line chart of the solar radio flux F10.7 since 2019"></canvas>
+        <p class="chart-error" id="flux-error" hidden></p>
+      </div>
+      <div class="legend">
+        <span class="key key-flux" data-i18n="legendFluxDaily">Daily value</span>
+        <span class="key key-flux-mean" data-i18n="legendFluxMean">81-day mean</span>
+        <span class="key key-flux-outlook" id="flux-outlook-key" data-i18n="legendFluxOutlook">27-day outlook (NOAA)</span>
+        <span class="key key-opssat" data-i18n="legendOpsSat">OPS-SAT in orbit</span>
+      </div>
+      <p class="callout" data-i18n-html="opsSatExample"><strong>OPS-SAT:</strong> ESA's flying laboratory was launched on 18 December 2019, in the month of the solar minimum, into an orbit at 515 km. Its mission ended with its re-entry in the night of 22 to 23 May 2024. According to ESA, the unexpectedly strong increase in solar activity that began in early 2024 raised the drag on the satellite and started its early descent (<a href="https://www.esa.int/articles/about-us/directorates/operations/mission-complete-for-esa-s-ops-sat-flying-laboratory">ESA</a>).</p>
+      <p class="note" data-i18n="fluxNote">F10.7 is measured every day at 20 UTC, local noon, at the Dominion Radio Astrophysical Observatory in Penticton, Canada, in solar flux units (1 sfu = 10⁻²² W m⁻² Hz⁻¹). Around solar minimum it stays near 70 sfu. It follows the Sun's extreme ultraviolet radiation, which the thermosphere absorbs and which cannot be measured from the ground. Density models such as NRLMSISE-00 use F10.7 together with the geomagnetic Ap index. The 81-day mean smooths out the Sun's 27-day rotation; NOAA's outlook builds on that rotation, since active regions come back into view after about 27 days.</p>
+    </section>
+
     <section class="section" aria-labelledby="levels-title">
       <h2 id="levels-title" data-i18n="levelsTitle">What the storm levels mean</h2>
       <table class="scale levels">
@@ -190,7 +219,7 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p data-i18n-html="footerData">Kp and Hp30: <a href="https://kp.gfz.de/en/">GFZ German Research Centre for Geosciences</a> (<a href="https://doi.org/10.5880/Kp.0001">Matzka et al., 2021</a>; <a href="https://doi.org/10.22541/essoar.171838396.68563140/v1">Yamazaki et al., 2024</a>), licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Estimated Kp, forecast, solar wind and the OVATION aurora model: <a href="https://www.swpc.noaa.gov/">NOAA SWPC</a>. Swarm data provided by the European Space Agency (ESA) via <a href="https://vires.services/">VirES</a>. Coastlines: <a href="https://www.naturalearthdata.com/">Natural Earth</a>.</p>
+      <p data-i18n-html="footerData">Kp and Hp30: <a href="https://kp.gfz.de/en/">GFZ German Research Centre for Geosciences</a> (<a href="https://doi.org/10.5880/Kp.0001">Matzka et al., 2021</a>; <a href="https://doi.org/10.22541/essoar.171838396.68563140/v1">Yamazaki et al., 2024</a>), licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Estimated Kp, forecast, solar wind and the OVATION aurora model: <a href="https://www.swpc.noaa.gov/">NOAA SWPC</a>. F10.7: Dominion Radio Astrophysical Observatory, Penticton, via GFZ and NOAA SWPC. Swarm data provided by the European Space Agency (ESA) via <a href="https://vires.services/">VirES</a>. Coastlines: <a href="https://www.naturalearthdata.com/">Natural Earth</a>.</p>
       <p data-i18n-html="footerProject">Aurora hints are rough guides, not a forecast. Open source (MIT) on <a href="https://github.com/Erik4444/KP-Index">GitHub</a>.</p>
     </div>
   </footer>
