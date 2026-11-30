@@ -1,32 +1,40 @@
 # Aurora Watch – Kp index monitor
 
-Live geomagnetic activity (Kp index) and what it means for aurora visibility in Germany, as a web dashboard and a terminal UI.
+Live geomagnetic activity and what it means for aurora visibility in Germany and for spacecraft: the Kp and Hp30 indices, NOAA's Kp forecast and the solar wind upstream of Earth, as a web dashboard and a terminal UI.
 
 **Live:** [kp.eviere.de](https://kp.eviere.de) (English) · [kp.eviere.de/?lang=de](https://kp.eviere.de/?lang=de) (German)
 
-![Dashboard with the current Kp value, a three-day Kp bar chart and the aurora visibility table](docs/screenshot.png)
+![Dashboard with the current Kp value, solar wind at L1 and a Kp chart with the NOAA forecast and the Hp30 index](docs/screenshot.png)
 
 ## Features
 
-- **Current Kp** in the usual thirds notation (e.g. 5−), with its NOAA storm level (G1–G5) and a plain-language aurora hint for Germany.
-- **Kp history** from the last 24 hours up to 30 days, coloured by level, with the storm threshold marked. Every bar shows its source and status (GFZ definitive or preliminary, NOAA estimate).
+- **Current Kp** in the usual thirds notation (e.g. 5−), with its NOAA storm level (G1–G5), a plain-language aurora hint for Germany, the latest half-hourly Hp30 value and the forecast peak of the next 24 hours.
+- **Solar wind at L1**: speed, density and the interplanetary magnetic field (Bz, Bt) from NOAA's real-time network, with 6-hour trends and the travel time to Earth at the current speed.
+- **Kp history and forecast** from the last 24 hours up to 30 days, coloured by level, with the storm threshold, a "now" marker, NOAA's forecast as hatched bars and GFZ's Hp30 index as a line. Every value shows its source and status.
 - **Aurora scale**: how far towards the equator the aurora reaches at each level, in geomagnetic latitude after the NOAA Space Weather Scales, plus a rough guide for Germany.
-- **JSON API** with interactive docs at `/docs`, and a **terminal UI** built on the same data package.
+- **Effects on spacecraft**: what each storm level means for satellite operations, navigation and radio, after the NOAA Space Weather Scales, with the loss of 38 Starlink satellites in a minor storm in February 2022 as an example.
+- **JSON API** with interactive docs at `/docs`, and a **terminal UI** for the Kp history built on the same data package.
 - No API keys, cookies or tracking. The page refreshes itself every three minutes.
 
 ## Data sources
 
 | Source | Provides | Used for |
 |---|---|---|
-| [GFZ Potsdam](https://kp.gfz.de/en/) | The official Kp index: preliminary values in near real time, definitive values later | Every interval it covers |
-| [NOAA SWPC](https://www.swpc.noaa.gov/products/planetary-k-index) | Estimated planetary Kp from a real-time magnetometer network | Intervals GFZ has not published yet, or all of them if GFZ is unreachable |
+| [GFZ Potsdam](https://kp.gfz.de/en/) | The official Kp index: preliminary values in near real time, definitive values later | Every Kp interval it covers |
+| [GFZ Potsdam](https://kp.gfz.de/en/hp30-hp60) | Hp30: a Kp-like index every 30 minutes, open-ended above 9 | Line in the chart, latest value in the status card |
+| [NOAA SWPC](https://www.swpc.noaa.gov/products/planetary-k-index) | Estimated planetary Kp from a real-time magnetometer network | Kp intervals GFZ has not published yet, or all of them if GFZ is unreachable |
+| [NOAA SWPC](https://www.swpc.noaa.gov/products/3-day-forecast) | Kp forecast for the next three days | Hatched bars and the 24-hour outlook |
+| [NOAA SWPC](https://www.swpc.noaa.gov/products/real-time-solar-wind) | Real-time solar wind at L1 in 1-minute steps, currently from NOAA's SOLAR-1 (formerly SWFO-L1) with ACE as backup | Solar wind panel, as 5-minute means of whichever spacecraft NOAA marks as active |
 
-Readings are aligned to the 3-hour Kp intervals (00–03 UTC, 03–06 UTC, …). Where both sources have a value, GFZ wins.
+Kp readings are aligned to the 3-hour intervals (00–03 UTC, 03–06 UTC, …). Where GFZ and NOAA both have a value, GFZ wins.
 
-Kp data © GFZ German Research Centre for Geosciences, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/):
+Kp and Hp30 data © GFZ German Research Centre for Geosciences, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/):
 
 - Matzka, J., Bronkalla, O., Tornow, K., Elger, K. and Stolle, C. (2021): *Geomagnetic Kp index.* V. 1.0. GFZ Data Services. https://doi.org/10.5880/Kp.0001
 - Matzka, J., Stolle, C., Yamazaki, Y., Bronkalla, O. and Morschhauser, A. (2021): The geomagnetic Kp index and derived indices of geomagnetic activity. *Space Weather*, 19, e2020SW002641. https://doi.org/10.1029/2020SW002641
+- Yamazaki, Y., Matzka, J., da Silva, M. V., Kervalishvili, G., Korte, M. and Rauberg, J. (2024): Assessment of geomagnetic activity for the Kp=9 "Gannon Storm" in May 2024 based on version 3.0 Hpo indices. *ESS Open Archive.* https://doi.org/10.22541/essoar.171838396.68563140/v1
+- Matzka, J., Bronkalla, O., da Silva, M. V., Kervalishvili, G., Rauberg, J., Korte, M. and Yamazaki, Y. (2024): *Geomagnetic Hpo index.* V. 3.0. GFZ Data Services. https://doi.org/10.5880/Hpo.0003
+- Yamazaki, Y. et al. (2022): Geomagnetic activity index Hpo. *Geophysical Research Letters*, 49, e2022GL098860. https://doi.org/10.1029/2022GL098860 (original method)
 
 NOAA SWPC data are freely available public information from the U.S. government. This project is not affiliated with GFZ or NOAA, and its aurora hints are rough guides, not a forecast.
 
@@ -49,14 +57,14 @@ Kp condenses the disturbance of Earth's magnetic field, measured at 13 observato
 
 ```mermaid
 flowchart LR
-    gfz["GFZ Kp API"] --> client
-    noaa["NOAA SWPC<br/>planetary K-index"] --> client
+    gfz["GFZ API<br/>Kp · Hp30"] --> client
+    noaa["NOAA SWPC<br/>estimated Kp · forecast<br/>real-time solar wind"] --> client
     client["kp/client.py<br/>fetch · cache · merge"] --> server["web/server.py<br/>FastAPI"]
     client --> tui["tui.py<br/>Textual terminal UI"]
     server --> web["web/static<br/>dashboard (Chart.js)"]
 ```
 
-- `kp/` is shared by both front-ends. `client.py` fetches both sources concurrently with httpx, caches them in memory (GFZ 5 min, NOAA 3 min) and merges them. `models.py` maps Kp to activity levels, NOAA G-scale and labels; the thresholds live only there, and the web page receives the level with every value.
+- `kp/` is shared by both front-ends. `client.py` fetches the sources concurrently with httpx, caches them in memory (Kp, Hp30 and solar wind for 3–5 minutes, the forecast for 15) and merges GFZ and NOAA Kp. The solar wind files hold a day of 1-minute data from several spacecraft, so they are parsed off the event loop and reduced to 5-minute means of the active spacecraft. `models.py` maps Kp to activity levels, NOAA G-scale and labels; the thresholds live only there, and the web page receives the level with every value.
 - `web/server.py` serves the JSON API and the static dashboard: plain HTML, CSS and JavaScript with Chart.js, in English and German.
 - If one source fails, the other keeps the monitor running. If both fail, the API answers 503 and the page retries.
 
@@ -110,7 +118,10 @@ python -m unittest
 | Endpoint | Returns |
 |---|---|
 | `GET /api/kp/current` | Latest Kp value with level, NOAA G-scale and aurora hint |
-| `GET /api/kp/history?days=7` | All 3-hour values of the last 1–30 days |
+| `GET /api/kp/history?days=7` | All 3-hour Kp values of the last 1–30 days |
+| `GET /api/kp/forecast` | NOAA's predicted Kp for the coming 3-hour intervals |
+| `GET /api/hp30/history?days=7` | All 30-minute Hp30 values of the last 1–30 days |
+| `GET /api/solar-wind` | Solar wind speed, density, Bz and Bt at L1 over the last 6 hours (5-minute means) |
 
 Example response of `/api/kp/current` during a minor storm:
 
@@ -136,13 +147,13 @@ Example response of `/api/kp/current` during a minor storm:
 
 ```
 kp/             shared data package (web + TUI)
-  client.py     fetches GFZ and NOAA, caches and merges them
+  client.py     fetches GFZ and NOAA data, caches and merges it
   models.py     data models, Kp classes, NOAA G-scale, labels
   cache.py      minimal TTL cache
 web/
   server.py     FastAPI app: JSON API and static files
   static/       dashboard (HTML, CSS, JavaScript; English and German)
-tests/          unit tests for scale, parser and merge
+tests/          unit tests for scale, parsers, merge and solar wind averaging
 tui.py          Textual terminal UI
 web.py          Uvicorn launcher
 Dockerfile      container image for the web dashboard
@@ -157,6 +168,6 @@ Code: [MIT](LICENSE). Kp data: GFZ German Research Centre for Geosciences, CC BY
 
 ## Deutsch
 
-Aurora Watch zeigt den aktuellen geomagnetischen Kp-Index und was er für Polarlichter in Deutschland bedeutet, als Web-Dashboard und als Terminal-Oberfläche. Die Daten kommen vom GFZ Potsdam (offizieller Kp-Index, CC BY 4.0); Intervalle, die dort noch fehlen, füllt der geschätzte Kp der NOAA SWPC.
+Aurora Watch zeigt den aktuellen geomagnetischen Kp-Index und was er für Polarlichter in Deutschland und für Raumfahrzeuge bedeutet, als Web-Dashboard und als Terminal-Oberfläche. Kp und der halbstündliche Hp30-Index kommen vom GFZ Potsdam (CC BY 4.0); Intervalle, die dort noch fehlen, füllt der geschätzte Kp der NOAA SWPC. Von der NOAA kommen außerdem die Kp-Prognose und der Echtzeit-Sonnenwind am Lagrange-Punkt L1.
 
 Die Website gibt es auch auf Deutsch: [kp.eviere.de/?lang=de](https://kp.eviere.de/?lang=de) oder über den Umschalter oben rechts. Lokal starten: `pip install -r requirements.txt`, dann `python web.py` (http://localhost:8000) oder `python tui.py`.

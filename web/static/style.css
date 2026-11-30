@@ -23,6 +23,7 @@
   --c-strong:    #dc2626;
   --c-severe:    #f43f5e;
   --c-extreme:   #a78bfa;
+  --hp30:        #e2e8f0;
 
   --radius:    14px;
   --radius-sm: 8px;
@@ -346,7 +347,7 @@ main.container {
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
-.scale .col-level { color: var(--text); }
+.scale .col-level { color: var(--text); white-space: nowrap; }
 .scale .col-level strong { font-weight: 700; }
 
 .scale tr.is-current td {
@@ -376,6 +377,136 @@ main.container {
   background: var(--level);
 }
 .is-current .now { display: inline-block; }
+
+/* ─── Chart legend ────────────────────────────────────────────────── */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1.1rem;
+  margin-top: 0.75rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.key::before {
+  content: "";
+  flex-shrink: 0;
+  width: 0.9rem;
+  height: 0.7rem;
+  border-radius: 2px;
+}
+.key-kp::before {
+  background: linear-gradient(to top, color-mix(in srgb, var(--c-quiet) 25%, transparent), var(--c-quiet));
+}
+.key-forecast::before {
+  border: 1px solid var(--c-quiet);
+  background: repeating-linear-gradient(-45deg, var(--c-quiet) 0 1.5px, transparent 1.5px 4px);
+}
+.key-hp30::before {
+  height: 2px;
+  background: var(--hp30);
+}
+
+button.key {
+  padding: 0.15rem 0.5rem;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+button.key:hover { border-color: var(--border-strong); color: var(--text); }
+button.key[aria-pressed="false"] { opacity: 0.45; text-decoration: line-through; }
+
+/* ─── Solar wind ──────────────────────────────────────────────────── */
+.card-meta {
+  font-size: 0.8rem;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.wind-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  padding: 0.8rem 0.9rem 0.6rem;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.tile-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-faint);
+}
+
+.tile-value {
+  margin-top: 0.2rem;
+  font-size: 1.5rem;
+  font-weight: 650;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.tile-value small {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-faint);
+}
+.tile-sub {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.tile.is-elevated .tile-value { color: var(--c-minor); }
+.tile.is-high .tile-value { color: var(--c-moderate); }
+
+.spark {
+  width: 100%;
+  height: 32px;
+  margin-top: 0.5rem;
+  overflow: visible;
+}
+.spark-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.spark-zero {
+  stroke: var(--border-strong);
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.wind-error { position: static; padding: 1rem 0; }
+
+/* ─── Spacecraft ──────────────────────────────────────────────────── */
+.callout {
+  margin-top: 1rem;
+  padding: 0.8rem 1rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+.callout:empty { display: none; }
 
 /* ─── Explanations ────────────────────────────────────────────────── */
 .info-grid {
@@ -427,6 +558,10 @@ main.container {
 
   .chart-wrap { height: 240px; }
 
+  .wind-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+  .tile { padding: 0.65rem 0.75rem 0.5rem; }
+  .tile-value { font-size: 1.25rem; }
+
   /* The table turns into a list of cards */
   .scale thead {
     position: absolute;
@@ -448,7 +583,7 @@ main.container {
   .scale td,
   .scale tr.is-current td { padding: 0; border: 0; background: none; }
   .scale .col-kp,
-  .scale .col-level { display: inline; }
+  .scale .col-level { display: inline; white-space: normal; }
   .scale .col-kp { margin-right: 0.5rem; }
   .scale td[data-label] { margin-top: 0.3rem; font-size: 0.8125rem; }
   .scale td[data-label]::before {

@@ -8,11 +8,36 @@ class KpReading(BaseModel):
     timestamp: datetime  # start of the 3-hour interval, UTC
     kp: float
     source: str  # "gfz" or "noaa"
-    status: str | None = None  # GFZ: "def" (definitive) or "pre" (preliminary); NOAA: "estimated"
+    # GFZ: "def" (definitive) or "pre" (preliminary); NOAA: "estimated" or "predicted" (forecast)
+    status: str | None = None
 
 
 class KpResponse(BaseModel):
     readings: list[KpReading]
+    fetched_at: datetime
+
+
+class IndexValue(BaseModel):
+    timestamp: datetime  # start of the interval, UTC
+    value: float
+
+
+class IndexSeries(BaseModel):
+    values: list[IndexValue]
+    fetched_at: datetime
+
+
+class SolarWindSample(BaseModel):
+    timestamp: datetime  # start of the averaging bucket, UTC
+    speed: float | None = None  # km/s
+    density: float | None = None  # protons per cm³
+    bz: float | None = None  # nT, GSM coordinates; negative = southward
+    bt: float | None = None  # nT, total field strength
+
+
+class SolarWind(BaseModel):
+    source: str | None  # spacecraft NOAA currently relies on, e.g. "SOLAR1"
+    samples: list[SolarWindSample]
     fetched_at: datetime
 
 

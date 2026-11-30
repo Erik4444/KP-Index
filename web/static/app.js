@@ -8,11 +8,18 @@
  */
 
 const REFRESH_MS = 3 * 60 * 1000;
-const INTERVAL_MS = 3 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const KP_MS = 3 * HOUR_MS;
+const HP30_MS = HOUR_MS / 2;
+const L1_DISTANCE_KM = 1.5e6;
 // Halfway between 4+ (4.33) and 5− (4.67): every bar above it is at least G1
 const STORM_THRESHOLD = 4.5;
 
 const LEVELS = ['quiet', 'unsettled', 'active', 'minor', 'moderate', 'strong', 'severe', 'extreme'];
+const STORM_LEVELS = LEVELS.slice(3);  // G1 … G5
+
+// NOAA's codes for the spacecraft at L1
+const SPACECRAFT = { SOLAR1: 'SOLAR-1 (NOAA)', ACE: 'ACE (NASA)', IMAP: 'IMAP (NASA)', DSCOVR: 'DSCOVR (NOAA)' };
 
 const SCALE = [
   { level: 'quiet', kp: '0–2' },
@@ -78,22 +85,50 @@ const STRINGS = {
       severe: 'Most of Germany',
       extreme: 'All of Germany, possibly overhead',
     },
-    // Row labels when the table is shown as cards on small screens
-    cardLabels: { reach: 'Aurora down to¹', germany: 'Germany' },
+    // Paraphrased from the NOAA Space Weather Scales
+    spacecraft: {
+      minor: 'Minor impact on satellite operations possible',
+      moderate: 'Ground control may need to correct orientation; changing drag affects orbit predictions',
+      strong: 'Surface charging possible; more drag in low Earth orbit; orientation problems may need correcting',
+      severe: 'Surface charging and tracking problems; orientation may need correcting',
+      extreme: 'Extensive surface charging; problems with orientation, uplink, downlink and tracking',
+    },
+    navigation: {
+      minor: '–',
+      moderate: 'HF radio can fade at higher latitudes',
+      strong: 'Intermittent problems with satellite and low-frequency radio navigation; HF radio intermittent',
+      severe: 'HF radio sporadic; satellite navigation degraded for hours; low-frequency radio navigation disrupted',
+      extreme: 'HF radio may be impossible in many areas for one to two days; satellite navigation degraded for days',
+    },
+    // Row labels when tables are shown as cards on small screens
+    cardLabels: {
+      reach: 'Aurora down to¹',
+      germany: 'Germany',
+      spacecraft: 'Spacecraft',
+      navigation: 'Navigation and radio',
+    },
     source: {
       def: 'GFZ Potsdam, definitive',
       pre: 'GFZ Potsdam, preliminary',
       gfz: 'GFZ Potsdam',
       noaa: 'NOAA SWPC, estimate',
+      forecast: 'NOAA SWPC, forecast',
     },
     now: 'Now',
+    nowMarker: 'now',
+    forecast: 'Forecast',
+    forecastPeak: (kp, level) => `up to Kp ${kp} (${level})`,
+    southward: 'southward',
+    northward: 'northward',
     justNow: 'just now',
     unavailable: 'Unavailable',
     errorCurrent: 'Current data could not be loaded. The page retries automatically.',
     errorUpdate: 'last update failed, retrying',
     errorHistory: 'The Kp history could not be loaded.',
+    errorWind: 'Solar wind data could not be loaded.',
     chartLabel: (from, to, max, at) =>
-      `Bar chart of Kp values from ${from} to ${to} UTC. Highest value: Kp ${max} (${at}).`,
+      `Bar chart of Kp values from ${from} to ${to} UTC. Highest measured value: Kp ${max} (${at}).`,
+    chartForecastLabel: (max) => ` NOAA forecast up to Kp ${max}.`,
   },
 
   de: {
@@ -148,21 +183,48 @@ const STRINGS = {
       severe: 'Großteil Deutschlands',
       extreme: 'Ganz Deutschland, evtl. im Zenit',
     },
-    cardLabels: { reach: 'Polarlicht bis¹', germany: 'Deutschland' },
+    spacecraft: {
+      minor: 'Geringe Auswirkungen auf den Satellitenbetrieb möglich',
+      moderate: 'Bodenkontrolle muss evtl. die Lage korrigieren; veränderter Luftwiderstand verfälscht Bahnvorhersagen',
+      strong: 'Oberflächenaufladung möglich; mehr Luftwiderstand im niedrigen Orbit; Lageprobleme müssen evtl. korrigiert werden',
+      severe: 'Oberflächenaufladung und Probleme bei der Bahnverfolgung; Lage muss evtl. korrigiert werden',
+      extreme: 'Starke Oberflächenaufladung; Probleme mit Lage, Uplink, Downlink und Bahnverfolgung',
+    },
+    navigation: {
+      minor: '–',
+      moderate: 'Kurzwellenfunk kann in höheren Breiten schwinden',
+      strong: 'Zeitweise Probleme bei Satelliten- und Langwellennavigation; Kurzwellenfunk zeitweise gestört',
+      severe: 'Kurzwellenfunk sporadisch; Satellitennavigation stundenlang beeinträchtigt; Langwellennavigation gestört',
+      extreme: 'Kurzwellenfunk vielerorts ein bis zwei Tage womöglich unmöglich; Satellitennavigation tagelang beeinträchtigt',
+    },
+    cardLabels: {
+      reach: 'Polarlicht bis¹',
+      germany: 'Deutschland',
+      spacecraft: 'Raumfahrzeuge',
+      navigation: 'Navigation und Funk',
+    },
     source: {
       def: 'GFZ Potsdam, endgültig',
       pre: 'GFZ Potsdam, vorläufig',
       gfz: 'GFZ Potsdam',
       noaa: 'NOAA SWPC, Schätzung',
+      forecast: 'NOAA SWPC, Prognose',
     },
     now: 'Jetzt',
+    nowMarker: 'jetzt',
+    forecast: 'Prognose',
+    forecastPeak: (kp, level) => `bis Kp ${kp} (${level})`,
+    southward: 'südwärts',
+    northward: 'nordwärts',
     justNow: 'gerade eben',
     unavailable: 'Nicht verfügbar',
     errorCurrent: 'Aktuelle Daten konnten nicht geladen werden. Die Seite versucht es automatisch erneut.',
     errorUpdate: 'letzte Aktualisierung fehlgeschlagen, neuer Versuch folgt',
     errorHistory: 'Der Kp-Verlauf konnte nicht geladen werden.',
+    errorWind: 'Die Sonnenwind-Daten konnten nicht geladen werden.',
     chartLabel: (from, to, max, at) =>
-      `Balkendiagramm der Kp-Werte von ${from} bis ${to} UTC. Höchster Wert: Kp ${max} (${at}).`,
+      `Balkendiagramm der Kp-Werte von ${from} bis ${to} UTC. Höchster gemessener Wert: Kp ${max} (${at}).`,
+    chartForecastLabel: (max) => ` NOAA-Prognose bis Kp ${max}.`,
     static: {
       title: 'Aurora Watch – Kp-Index-Monitor',
       tagline: 'Kp-Index-Monitor · Deutschland',
@@ -172,27 +234,44 @@ const STRINGS = {
       metaInterval: 'Intervall',
       metaSource: 'Quelle',
       metaUpdated: 'Abgerufen',
+      metaHp30: 'Hp30 (30 Min.)',
+      metaForecast: 'Prognose, nächste 24 Std.',
+      windTitle: 'Sonnenwind bei L1',
+      windSpeed: 'Geschwindigkeit',
+      windDensity: 'Dichte',
+      windBz: 'Bz (Nord–Süd)',
+      windBt: 'Bt (Gesamtfeld)',
+      windNote: 'Gemessen am Lagrange-Punkt L1, etwa 1,5 Millionen km sonnenwärts; die Linien zeigen die letzten 6 Stunden. Bei der aktuellen Geschwindigkeit erreicht der Sonnenwind die Erde in etwa <span id="wind-eta">–</span> Minuten. Ein südwärts gerichtetes (negatives) Bz lässt Energie des Sonnenwinds in die Magnetosphäre: Bz unter etwa −10 nT über mehrere Stunden führt typischerweise zu einem starken Sturm.',
       chartTitle: 'Kp-Verlauf',
       rangeLabel: 'Zeitraum',
       range1: '24 Std.',
       range3: '3 Tage',
       range7: '7 Tage',
       range30: '30 Tage',
-      chartNote: 'Drei-Stunden-Intervalle, Zeiten in UTC. Balken über der gestrichelten Linie erreichen Sturmstärke (ab Kp 5−, NOAA G1).',
+      legendKp: 'Kp (GFZ)',
+      legendForecast: 'Prognose (NOAA)',
+      legendHp30: 'Hp30, 30-Minuten-Index (GFZ)',
+      chartNote: 'Zeiten in UTC. Balken über der gestrichelten Linie erreichen Sturmstärke (ab Kp 5−, NOAA G1). Schraffierte Balken rechts von „jetzt“ sind die Prognose der NOAA.',
       scaleTitle: 'Polarlicht-Sichtbarkeit nach Kp-Stufe',
       thKp: 'Kp',
       thLevel: 'Stufe',
       thReach: 'Polarlicht bis etwa¹',
       thGermany: 'In Deutschland (47–55° N)',
       scaleNote: '¹ Typische Ausdehnung Richtung Äquator in geomagnetischer Breite, nach den NOAA Space Weather Scales. In Mitteleuropa liegt die geomagnetische Breite einige Grad unter der geografischen. Die Spalte zu Deutschland ist nur ein grober Anhaltspunkt: Kp ist ein globaler Drei-Stunden-Index, und Dunkelheit, klarer Himmel und lokale Substürme zählen genauso.',
+      satTitle: 'Was geomagnetische Stürme für Raumfahrzeuge bedeuten',
+      thSpacecraft: 'Satellitenbetrieb',
+      thNavigation: 'Navigation und Funk',
+      satExample: '<strong>Beispiel:</strong> Im Februar 2022 erhöhte ein kleiner geomagnetischer Sturm (G1) den Luftwiderstand in rund 210 km Höhe um bis zu 50 Prozent. 38 der 49 am 3. Februar gestarteten Starlink-Satelliten erreichten ihre Zielbahn nie und verglühten (<a href="https://doi.org/10.1029/2022SW003193">Fang et al., 2022</a>).',
+      satNote: 'Auswirkungen nach den NOAA Space Weather Scales. Mehr Luftwiderstand trifft vor allem Satelliten im niedrigen Erdorbit, Oberflächenaufladung vor allem Raumfahrzeuge in höheren Bahnen wie der geostationären.',
       aboutTitle: 'Was ist der Kp-Index?',
       aboutP1: 'Der Kp-Index ist das Standardmaß für die globale geomagnetische Aktivität. Für jedes Drei-Stunden-Intervall (00–03 UTC, 03–06 UTC, …) fasst er die Störung des Erdmagnetfelds an 13 Observatorien weltweit in einer Zahl zusammen, auf einer quasi-logarithmischen Skala von 0 (ruhig) bis 9 (extremer Sturm). Angegeben wird in Dritteln: 5− = 4,67, 5o = 5,00, 5+ = 5,33.',
       aboutP2: 'Ab Kp 5 spricht die NOAA von einem geomagnetischen Sturm (G1–G5). Je stärker der Sturm, desto weiter dehnt sich das Polarlichtoval von den Polargebieten Richtung Äquator aus. Deshalb ist Kp ein verbreiteter Anhaltspunkt für Polarlicht-Chancen in mittleren Breiten. Der Name steht für „planetarische Kennziffer“.',
+      aboutP3: 'Hp30 ist das halbstündliche Gegenstück des GFZ zu Kp: ähnlich hergeleitet, aber alle 30 Minuten und ohne Obergrenze bei 9. Er zeigt deshalb kurze Aktivitätsschübe und die Spitzen extremer Stürme, die der Drei-Stunden-Wert Kp glättet.',
       dataTitle: 'Datenquellen',
-      dataP1: 'Die Kp-Werte stammen vom <a href="https://kp.gfz.de/">Kp-Dienst des GFZ Potsdam</a>, der den offiziellen Index erstellt. Das GFZ veröffentlicht vorläufige Werte nahezu in Echtzeit und ersetzt sie später durch endgültige.',
-      dataP2: 'Hat das GFZ ein Intervall noch nicht veröffentlicht, greift der Monitor auf den <a href="https://www.swpc.noaa.gov/products/planetary-k-index">geschätzten planetaren Kp</a> des Space Weather Prediction Center (SWPC) der NOAA zurück. Ein Fingertipp oder Mauszeiger auf einem Balken zeigt, woher sein Wert stammt.',
+      dataP1: 'Kp und Hp30 kommen vom <a href="https://kp.gfz.de/">GFZ Potsdam</a>, das den offiziellen Kp-Index erstellt. Das GFZ veröffentlicht vorläufige Werte nahezu in Echtzeit und ersetzt sie später durch endgültige.',
+      dataP2: 'Hat das GFZ ein Intervall noch nicht veröffentlicht, greift der Monitor auf den <a href="https://www.swpc.noaa.gov/products/planetary-k-index">geschätzten planetaren Kp</a> des Space Weather Prediction Center (SWPC) der NOAA zurück. Auch die Kp-Prognose und der Echtzeit-Sonnenwind stammen vom SWPC. Ein Fingertipp oder Mauszeiger auf einem Balken zeigt, woher sein Wert stammt.',
       dataP3: 'Der Server hält die Quelldaten einige Minuten im Cache, die Seite aktualisiert sich alle drei Minuten. Die JSON-API dahinter ist unter <a href="/docs">/docs</a> dokumentiert.',
-      footerData: 'Kp-Daten: <a href="https://kp.gfz.de/">GFZ German Research Centre for Geosciences</a> (<a href="https://doi.org/10.5880/Kp.0001">Matzka et al., 2021</a>), Lizenz <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>. Ersatzwerte: <a href="https://www.swpc.noaa.gov/">NOAA SWPC</a>.',
+      footerData: 'Kp und Hp30: <a href="https://kp.gfz.de/">GFZ German Research Centre for Geosciences</a> (<a href="https://doi.org/10.5880/Kp.0001">Matzka et al., 2021</a>; <a href="https://doi.org/10.22541/essoar.171838396.68563140/v1">Yamazaki et al., 2024</a>), Lizenz <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>. Geschätzter Kp, Prognose und Sonnenwind: <a href="https://www.swpc.noaa.gov/">NOAA SWPC</a>.',
       footerProject: 'Die Polarlicht-Hinweise sind grobe Anhaltspunkte, keine Vorhersage. Open Source (MIT) auf <a href="https://github.com/Erik4444/KP-Index">GitHub</a>.',
     },
   },
@@ -213,13 +292,19 @@ const fmt = {
   time: new Intl.DateTimeFormat(T.locale, { timeZone: 'UTC', hour: '2-digit', minute: '2-digit' }),
   day: new Intl.DateTimeFormat(T.locale, { timeZone: 'UTC', day: 'numeric', month: 'short' }),
   kp: new Intl.NumberFormat(T.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  whole: new Intl.NumberFormat(T.locale, { maximumFractionDigits: 0 }),
+  tenth: new Intl.NumberFormat(T.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+  signed: new Intl.NumberFormat(T.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero' }),
   relative: new Intl.RelativeTimeFormat(T.locale, { numeric: 'always' }),
 };
 
 let rangeDays = 3;
-let readings = [];
-let readingsDays = null;
-let historyRequest = 0;
+// What the chart shows: Kp and Hp30 for `days`, plus NOAA's forecast
+let chartData = { days: null, kp: [], hp30: [], forecast: [] };
+// Legend toggles. Hp30 starts as `null`: shown up to 3 days, beyond that its 30-minute steps bury the Kp bars
+const visible = { forecast: true, hp30: null };
+const isVisible = series => visible[series] ?? chartData.days <= 3;
+let chartRequest = 0;
 let chart = null;
 let fetchedAt = null;
 let currentFailed = false;
@@ -233,6 +318,12 @@ function withAlpha(hex, alpha) {
   return hex + Math.round(alpha * 255).toString(16).padStart(2, '0');
 }
 
+async function getJson(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+  return res.json();
+}
+
 // 4.67 → "5−", 5 → "5", 5.33 → "5+"
 function kpThirds(kp) {
   const thirds = Math.round(kp * 3);
@@ -240,11 +331,11 @@ function kpThirds(kp) {
   return whole + { '-1': '−', 0: '', 1: '+' }[thirds - 3 * whole];
 }
 
-function formatInterval(iso) {
-  const start = new Date(iso);
-  const end = new Date(start.getTime() + INTERVAL_MS);
-  return `${fmt.dateTime.format(start)}–${fmt.time.format(end)} UTC`;
+function formatSpan(startMs, lengthMs) {
+  return `${fmt.dateTime.format(new Date(startMs))}–${fmt.time.format(new Date(startMs + lengthMs))} UTC`;
 }
+
+const formatInterval = iso => formatSpan(Date.parse(iso), KP_MS);
 
 // "Quiet", "G1 · Minor storm", …
 function levelName(level) {
@@ -262,7 +353,9 @@ function setLevel(el, level) {
   if (level) el.classList.add(`lvl-${level}`);
 }
 
-// ─── Static text and Kp table ─────────────────────────────────────────────────
+const peakOf = readings => readings.reduce((a, b) => (b.kp > a.kp ? b : a));
+
+// ─── Static text and tables ───────────────────────────────────────────────────
 
 function applyLanguage() {
   document.documentElement.lang = lang;
@@ -285,13 +378,21 @@ function applyLanguage() {
   });
 }
 
-function buildScaleTable() {
+function buildTables() {
+  const now = `<span class="now">${T.now}</span>`;
   $('scale-body').innerHTML = SCALE.map(({ level, kp, g }) => `
     <tr class="lvl-${level}" data-level="${level}">
       <td class="col-kp"><span class="swatch" aria-hidden="true"></span>${kp}</td>
-      <td class="col-level">${g ? `<strong>${g}</strong> · ` : ''}${T.levels[level]}<span class="now">${T.now}</span></td>
+      <td class="col-level">${g ? `<strong>${g}</strong> · ` : ''}${T.levels[level]}${now}</td>
       <td data-label="${T.cardLabels.reach}">${T.reach[level]}</td>
       <td data-label="${T.cardLabels.germany}">${T.germany[level]}</td>
+    </tr>`).join('');
+
+  $('sat-body').innerHTML = STORM_LEVELS.map((level, i) => `
+    <tr class="lvl-${level}" data-level="${level}">
+      <td class="col-level"><span class="swatch" aria-hidden="true"></span><strong>G${i + 1}</strong> · ${T.levels[level]}${now}</td>
+      <td data-label="${T.cardLabels.spacecraft}">${T.spacecraft[level]}</td>
+      <td data-label="${T.cardLabels.navigation}">${T.navigation[level]}</td>
     </tr>`).join('');
 }
 
@@ -310,7 +411,7 @@ function renderCurrent(data) {
   fetchedAt = new Date(data.fetched_at);
   renderUpdated();
 
-  document.querySelectorAll('#scale-body tr').forEach(tr => {
+  document.querySelectorAll('tbody tr[data-level]').forEach(tr => {
     tr.classList.toggle('is-current', tr.dataset.level === level);
   });
 }
@@ -327,11 +428,29 @@ function renderUpdated() {
   el.title = `${fmt.dateTime.format(fetchedAt)} UTC`;
 }
 
+// Latest Hp30 value and the forecast peak of the next 24 hours
+function renderOutlook() {
+  const hp30 = chartData.hp30.at(-1);
+  if (hp30) {
+    const from = Date.parse(hp30.timestamp);
+    const span = `${fmt.time.format(new Date(from))}–${fmt.time.format(new Date(from + HP30_MS))} UTC`;
+    $('meta-hp30').textContent = `${kpThirds(hp30.hp30)} · ${span}`;
+  } else {
+    $('meta-hp30').textContent = '–';
+  }
+
+  const soon = chartData.forecast.filter(r => Date.parse(r.timestamp) < Date.now() + 24 * HOUR_MS);
+  if (soon.length) {
+    const peak = peakOf(soon);
+    $('meta-forecast').textContent = T.forecastPeak(kpThirds(peak.kp), levelName(peak.color));
+  } else {
+    $('meta-forecast').textContent = '–';
+  }
+}
+
 async function updateCurrent() {
   try {
-    const res = await fetch('/api/kp/current');
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
+    const data = await getJson('/api/kp/current');
     currentFailed = false;
     renderCurrent(data);
   } catch (err) {
@@ -347,7 +466,75 @@ async function updateCurrent() {
   }
 }
 
-// ─── History chart ────────────────────────────────────────────────────────────
+// ─── Solar wind ───────────────────────────────────────────────────────────────
+
+function latestValue(samples, key) {
+  for (let i = samples.length - 1; i >= 0; i--) {
+    if (samples[i][key] != null) return samples[i][key];
+  }
+  return null;
+}
+
+function sparkline(svg, values, withZeroLine = false) {
+  const width = 120;
+  const height = 32;
+  const points = values.map((v, i) => [i, v]).filter(([, v]) => v != null);
+  if (points.length < 2) {
+    svg.innerHTML = '';
+    return;
+  }
+  let min = Math.min(...points.map(([, v]) => v));
+  let max = Math.max(...points.map(([, v]) => v));
+  if (withZeroLine) {
+    min = Math.min(min, 0);
+    max = Math.max(max, 0);
+  }
+  const x = i => ((i / (values.length - 1)) * width).toFixed(1);
+  const y = v => (height - 2 - ((v - min) / (max - min || 1)) * (height - 4)).toFixed(1);
+  const zero = withZeroLine ? `<line class="spark-zero" x1="0" x2="${width}" y1="${y(0)}" y2="${y(0)}"/>` : '';
+  svg.innerHTML = `${zero}<polyline class="spark-line" points="${points.map(([i, v]) => `${x(i)},${y(v)}`).join(' ')}"/>`;
+}
+
+function renderSolarWind({ source, samples }) {
+  const speed = latestValue(samples, 'speed');
+  const density = latestValue(samples, 'density');
+  const bz = latestValue(samples, 'bz');
+  const bt = latestValue(samples, 'bt');
+  const show = (value, format) => (value == null ? '–' : format.format(value));
+
+  const spacecraft = SPACECRAFT[source] ?? source;
+  const time = `${fmt.time.format(new Date(samples.at(-1).timestamp))} UTC`;
+  $('wind-meta').textContent = spacecraft ? `${spacecraft} · ${time}` : time;
+  $('wind-speed').textContent = show(speed, fmt.whole);
+  $('wind-density').textContent = show(density, fmt.tenth);
+  $('wind-bz').textContent = show(bz, fmt.signed).replace('-', '−');
+  $('wind-bz-dir').textContent = bz ? (bz < 0 ? T.southward : T.northward) : '';
+  $('wind-bt').textContent = show(bt, fmt.tenth);
+  // Storm criteria after Gonzalez et al.: about −5 nT for hours means moderate, −10 nT intense storms
+  $('tile-bz').classList.toggle('is-elevated', bz != null && bz <= -5 && bz > -10);
+  $('tile-bz').classList.toggle('is-high', bz != null && bz <= -10);
+
+  const eta = $('wind-eta');
+  if (eta) eta.textContent = speed ? fmt.whole.format(Math.round(L1_DISTANCE_KM / speed / 60 / 5) * 5) : '–';
+
+  sparkline($('spark-speed'), samples.map(s => s.speed));
+  sparkline($('spark-density'), samples.map(s => s.density));
+  sparkline($('spark-bz'), samples.map(s => s.bz), true);
+  sparkline($('spark-bt'), samples.map(s => s.bt));
+}
+
+async function updateSolarWind() {
+  try {
+    renderSolarWind(await getJson('/api/solar-wind'));
+    $('wind-error').hidden = true;
+  } catch (err) {
+    console.error('Failed to load solar wind:', err);
+    $('wind-error').textContent = T.errorWind;
+    $('wind-error').hidden = false;
+  }
+}
+
+// ─── Chart ────────────────────────────────────────────────────────────────────
 
 // Dashed line at storm level, drawn behind the bars
 const stormLine = {
@@ -366,28 +553,105 @@ const stormLine = {
   },
 };
 
-// Hours between x-axis labels. Multiples of 24 put the labels on midnight UTC.
-function labelStepHours(days) {
-  const narrow = narrowScreen.matches;
-  const steps = { 1: narrow ? 6 : 3, 3: narrow ? 24 : 12, 7: narrow ? 48 : 24, 30: narrow ? 240 : 120 };
-  return steps[days] ?? 24;
-}
-
-function tickLabel(iso, stepHours) {
-  const t = new Date(iso);
-  if ((t.getTime() / 3_600_000) % stepHours !== 0) return '';
-  return t.getUTCHours() === 0 ? fmt.day.format(t) : fmt.time.format(t);
-}
+// Vertical marker at the current time, between measurements and forecast
+const nowLine = {
+  id: 'nowLine',
+  afterDatasetsDraw({ ctx, chartArea, scales }) {
+    const now = Date.now();
+    if (now < scales.x.min || now > scales.x.max) return;
+    const x = Math.round(scales.x.getPixelForValue(now)) + 0.5;
+    ctx.save();
+    ctx.strokeStyle = cssVar('--text-faint');
+    ctx.fillStyle = cssVar('--text-faint');
+    ctx.lineWidth = 1;
+    ctx.setLineDash([2, 3]);
+    ctx.beginPath();
+    ctx.moveTo(x, chartArea.top);
+    ctx.lineTo(x, chartArea.bottom);
+    ctx.stroke();
+    ctx.font = `600 10px ${Chart.defaults.font.family}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(T.nowMarker, x, chartArea.top - 4);
+    ctx.restore();
+  },
+};
 
 // Each bar fades from its own top to the baseline, so low values stay visible
-function barFill(ctx, color) {
-  const { chart: c, raw } = ctx;
-  if (!c.chartArea) return withAlpha(color, 0.6);
+function barGradient(c, color, value) {
   const y = c.scales.y;
-  const gradient = c.ctx.createLinearGradient(0, y.getPixelForValue(raw), 0, y.getPixelForValue(0));
+  const gradient = c.ctx.createLinearGradient(0, y.getPixelForValue(value), 0, y.getPixelForValue(0));
   gradient.addColorStop(0, withAlpha(color, 0.85));
   gradient.addColorStop(1, withAlpha(color, 0.2));
   return gradient;
+}
+
+// Diagonal hatching for forecast bars, drawn at device resolution
+const hatchCache = new Map();
+function hatch(c, color) {
+  if (!hatchCache.has(color)) {
+    const ratio = window.devicePixelRatio || 1;
+    const size = 6;
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = size * ratio;
+    const g = tile.getContext('2d');
+    g.scale(ratio, ratio);
+    g.strokeStyle = withAlpha(color, 0.75);
+    g.lineWidth = 1.25;
+    g.beginPath();
+    for (const offset of [-size, 0, size]) {  // three diagonals keep the tile seamless
+      g.moveTo(offset, size);
+      g.lineTo(offset + size, 0);
+    }
+    g.stroke();
+    const pattern = c.ctx.createPattern(tile, 'repeat');
+    pattern.setTransform(new DOMMatrix().scale(1 / ratio));
+    hatchCache.set(color, pattern);
+  }
+  return hatchCache.get(color);
+}
+
+function barBackground(ctx) {
+  const point = ctx.raw;
+  if (!point) return 'transparent';
+  const color = levelColor(point.reading.color);
+  if (point.kind === 'forecast') return hatch(ctx.chart, color);
+  return ctx.chart.chartArea ? barGradient(ctx.chart, color, point.y) : withAlpha(color, 0.6);
+}
+
+// Label every 3 h … 10 days, whichever keeps the axis readable; ≥ 24 h lands on midnight UTC
+const TICK_STEPS_H = [3, 6, 12, 24, 48, 120, 240];
+function buildTimeTicks(scale) {
+  const maxTicks = narrowScreen.matches ? 5 : 12;
+  const hours = TICK_STEPS_H.find(h => (scale.max - scale.min) / (h * HOUR_MS) <= maxTicks) ?? 240;
+  const step = hours * HOUR_MS;
+  const ticks = [];
+  for (let t = Math.ceil(scale.min / step) * step; t <= scale.max; t += step) ticks.push({ value: t });
+  scale.ticks = ticks;
+}
+
+function tickLabel(ms) {
+  const t = new Date(ms);
+  return t.getUTCHours() === 0 ? fmt.day.format(t) : fmt.time.format(t);
+}
+
+function chartSeries() {
+  const { days, kp, hp30, forecast } = chartData;
+  const bar = (reading, kind) => ({ x: Date.parse(reading.timestamp) + KP_MS / 2, y: reading.kp, kind, reading });
+  const measured = kp.map(r => bar(r, 'measured'));
+
+  // The forecast looks as far ahead as the range looks back, at most what NOAA provides
+  const lastMeasured = kp.length ? Date.parse(kp.at(-1).timestamp) : -Infinity;
+  const horizon = Date.now() + Math.min(days, 3) * 24 * HOUR_MS;
+  const predicted = isVisible('forecast')
+    ? forecast
+      .filter(r => Date.parse(r.timestamp) > lastMeasured && Date.parse(r.timestamp) < horizon)
+      .map(r => bar(r, 'forecast'))
+    : [];
+
+  const line = isVisible('hp30')
+    ? hp30.map(r => ({ x: Date.parse(r.timestamp) + HP30_MS / 2, y: r.hp30, reading: r }))
+    : [];
+  return { measured, predicted, line };
 }
 
 function showChartError(message) {
@@ -400,39 +664,64 @@ function showChartError(message) {
 }
 
 function renderChart() {
-  if (!hasChartJs || !readings.length) {
+  if (!hasChartJs || !chartData.kp.length) {
     showChartError(T.errorHistory);
     return;
   }
   $('chart-error').hidden = true;
 
-  const data = readings;
-  const colors = data.map(r => levelColor(r.color));
-  const stepHours = labelStepHours(readingsDays);
+  const { measured, predicted, line } = chartSeries();
+  const bars = [...measured, ...predicted];
+  const start = Date.parse(chartData.kp[0].timestamp);
+  const end = Math.max(bars.at(-1).x + KP_MS / 2, Date.now());
+  // Hp30 is open-ended, so the axis grows beyond 9 during extreme storms
+  const top = Math.max(9, Math.ceil(Math.max(...bars.map(p => p.y), ...line.map(p => p.y))));
   const faint = cssVar('--text-faint');
   const border = cssVar('--border');
+  const dense = chartData.days > 3 || narrowScreen.matches;
+  document.querySelectorAll('button.key').forEach(b => {
+    b.setAttribute('aria-pressed', String(isVisible(b.dataset.series)));
+  });
 
   if (chart) chart.destroy();
   chart = new Chart($('kp-chart'), {
     type: 'bar',
     data: {
-      labels: data.map(r => r.timestamp),
-      datasets: [{
-        data: data.map(r => r.kp),
-        backgroundColor: ctx => barFill(ctx, colors[ctx.dataIndex]),
-        borderColor: colors,
-        borderWidth: 1,
-        borderRadius: 3,
-        borderSkipped: false,
-        barPercentage: 0.85,
-        categoryPercentage: 0.9,
-      }],
+      datasets: [
+        {
+          label: 'Kp',
+          data: bars,
+          halfWidth: KP_MS / 2,
+          backgroundColor: barBackground,
+          borderColor: ({ raw }) => (raw ? withAlpha(levelColor(raw.reading.color), raw.kind === 'forecast' ? 0.8 : 1) : 'transparent'),
+          borderWidth: 1,
+          borderRadius: 3,
+          borderSkipped: false,
+          barPercentage: 0.85,
+          categoryPercentage: 0.9,
+          order: 1,
+        },
+        {
+          type: 'line',
+          label: 'Hp30',
+          data: line,
+          halfWidth: HP30_MS / 2,
+          borderColor: withAlpha(cssVar('--hp30'), dense ? 0.6 : 0.85),
+          borderWidth: dense ? 1 : 1.5,
+          pointRadius: 0,
+          pointHoverRadius: 3,
+          pointHoverBackgroundColor: cssVar('--hp30'),
+          stepped: 'middle',
+          order: 0,
+        },
+      ],
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
       animation: reducedMotion ? false : { duration: 300 },
-      interaction: { mode: 'index', intersect: false },
+      layout: { padding: { top: 14 } },
+      interaction: { mode: 'interval', intersect: false },
       plugins: {
         legend: { display: false },
         tooltip: {
@@ -444,28 +733,39 @@ function renderChart() {
           padding: 10,
           displayColors: false,
           callbacks: {
-            title: items => formatInterval(data[items[0].dataIndex].timestamp),
+            title: items => {
+              const barItem = items.find(i => i.datasetIndex === 0);
+              return barItem
+                ? formatInterval(barItem.raw.reading.timestamp)
+                : formatSpan(Date.parse(items[0].raw.reading.timestamp), HP30_MS);
+            },
             label: item => {
-              const r = data[item.dataIndex];
-              return [`Kp ${kpThirds(r.kp)} (${fmt.kp.format(r.kp)}) · ${levelName(r.color)}`, sourceLabel(r)];
+              const { reading } = item.raw;
+              if (item.datasetIndex === 1) {
+                const from = Date.parse(reading.timestamp);
+                return `Hp30 ${kpThirds(reading.hp30)} (${fmt.kp.format(reading.hp30)}) · ${fmt.time.format(new Date(from))}–${fmt.time.format(new Date(from + HP30_MS))}`;
+              }
+              const value = `Kp ${kpThirds(reading.kp)} (${fmt.kp.format(reading.kp)}) · ${levelName(reading.color)}`;
+              return item.raw.kind === 'forecast'
+                ? [`${T.forecast}: ${value}`, T.source.forecast]
+                : [value, sourceLabel(reading)];
             },
           },
         },
       },
       scales: {
         x: {
+          type: 'linear',
+          min: start,
+          max: end,
           grid: { display: false },
           border: { color: border },
-          ticks: {
-            color: faint,
-            autoSkip: false,
-            maxRotation: 0,
-            callback: (_, index) => tickLabel(data[index].timestamp, stepHours),
-          },
+          afterBuildTicks: buildTimeTicks,
+          ticks: { color: faint, maxRotation: 0, callback: tickLabel },
         },
         y: {
           min: 0,
-          max: 9,
+          max: top,
           grid: { color: withAlpha(border, 0.7) },
           border: { display: false },
           ticks: { stepSize: 1, color: faint },
@@ -474,51 +774,81 @@ function renderChart() {
         g: {
           position: 'right',
           min: 0,
-          max: 9,
+          max: top,
           grid: { display: false },
           border: { display: false },
           ticks: {
             stepSize: 1,
             font: { weight: '600' },
-            color: ({ tick }) => (tick.value >= 5 ? levelColor(LEVELS[tick.value - 2]) : faint),
-            callback: value => (value >= 5 ? `G${value - 4}` : ''),
+            color: ({ tick }) => (tick.value >= 5 && tick.value <= 9 ? levelColor(LEVELS[tick.value - 2]) : faint),
+            callback: value => (value >= 5 && value <= 9 ? `G${value - 4}` : ''),
           },
         },
       },
     },
-    plugins: [stormLine],
+    plugins: [stormLine, nowLine],
   });
 
-  const peak = data.reduce((a, b) => (b.kp > a.kp ? b : a));
-  const end = new Date(new Date(data.at(-1).timestamp).getTime() + INTERVAL_MS);
-  $('kp-chart').setAttribute('aria-label', T.chartLabel(
-    fmt.dateTime.format(new Date(data[0].timestamp)),
-    fmt.dateTime.format(end),
+  const peak = peakOf(chartData.kp);
+  let label = T.chartLabel(
+    fmt.dateTime.format(new Date(start)),
+    fmt.dateTime.format(new Date(Date.parse(chartData.kp.at(-1).timestamp) + KP_MS)),
     kpThirds(peak.kp),
     formatInterval(peak.timestamp),
-  ));
+  );
+  if (predicted.length) label += T.chartForecastLabel(kpThirds(peakOf(predicted.map(p => p.reading)).kp));
+  $('kp-chart').setAttribute('aria-label', label);
 }
 
-async function updateHistory() {
-  const request = ++historyRequest;
+async function updateChart() {
+  const request = ++chartRequest;
   const days = rangeDays;
-  try {
-    const res = await fetch(`/api/kp/history?days=${days}`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    if (request !== historyRequest) return;  // another range was picked meanwhile
-    readings = data.readings;
-    readingsDays = days;
+  const [kp, hp30, forecast] = await Promise.allSettled([
+    getJson(`/api/kp/history?days=${days}`),
+    getJson(`/api/hp30/history?days=${days}`),
+    getJson('/api/kp/forecast'),
+  ]);
+  if (request !== chartRequest) return;  // another range was picked meanwhile
+  [kp, hp30, forecast]
+    .filter(r => r.status === 'rejected')
+    .forEach(r => console.error('Failed to load chart data:', r.reason));
+
+  const sameRange = chartData.days === days;
+  if (kp.status === 'fulfilled') {
+    chartData = {
+      days,
+      kp: kp.value.readings,
+      // A failed refresh keeps the previous Hp30 and forecast rather than dropping them
+      hp30: hp30.status === 'fulfilled' ? hp30.value.readings : (sameRange ? chartData.hp30 : []),
+      forecast: forecast.status === 'fulfilled' ? forecast.value.readings : chartData.forecast,
+    };
     renderChart();
-  } catch (err) {
-    if (request !== historyRequest) return;
-    console.error('Failed to load Kp history:', err);
-    // A failed periodic refresh keeps the chart; a failed range switch must not show stale data
-    if (readingsDays !== days || !readings.length) showChartError(T.errorHistory);
+  } else if (!sameRange || !chartData.kp.length) {
+    showChartError(T.errorHistory);  // a failed range switch must not show stale data
   }
+  renderOutlook();
 }
 
 // ─── Wiring ───────────────────────────────────────────────────────────────────
+
+if (hasChartJs) {
+  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+  Chart.defaults.font.size = 11;
+
+  // Hovering anywhere inside an interval picks that interval's Kp bar and Hp30 value
+  Chart.Interaction.modes.interval = (c, event) => {
+    const area = c.chartArea;
+    if (event.x < area.left || event.x > area.right || event.y < area.top || event.y > area.bottom) return [];
+    const x = c.scales.x.getValueForPixel(event.x);
+    const items = [];
+    c.data.datasets.forEach((dataset, datasetIndex) => {
+      if (!c.isDatasetVisible(datasetIndex)) return;
+      const index = dataset.data.findIndex(p => Math.abs(p.x - x) <= dataset.halfWidth);
+      if (index !== -1) items.push({ element: c.getDatasetMeta(datasetIndex).data[index], datasetIndex, index });
+    });
+    return items;
+  };
+}
 
 document.querySelectorAll('.range button').forEach(button => {
   button.addEventListener('click', () => {
@@ -526,25 +856,34 @@ document.querySelectorAll('.range button').forEach(button => {
     document.querySelectorAll('.range button').forEach(b => {
       b.setAttribute('aria-pressed', String(b === button));
     });
-    updateHistory();
+    updateChart();
+  });
+});
+
+document.querySelectorAll('button.key').forEach(button => {
+  button.addEventListener('click', () => {
+    const series = button.dataset.series;
+    visible[series] = !isVisible(series);
+    button.setAttribute('aria-pressed', String(visible[series]));
+    if (chartData.kp.length) renderChart();
   });
 });
 
 narrowScreen.addEventListener('change', () => {
-  if (readings.length) renderChart();
+  if (chartData.kp.length) renderChart();
 });
 
 function refresh() {
   updateCurrent();
-  updateHistory();
+  updateChart();
+  updateSolarWind();
 }
 
-if (hasChartJs) {
-  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
-  Chart.defaults.font.size = 11;
-}
 applyLanguage();
-buildScaleTable();
+buildTables();
 refresh();
 setInterval(refresh, REFRESH_MS);
-setInterval(renderUpdated, 30_000);
+setInterval(() => {
+  renderUpdated();
+  chart?.draw();  // moves the "now" marker
+}, 30_000);
