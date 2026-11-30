@@ -14,6 +14,12 @@ const HP30_MS = HOUR_MS / 2;
 const L1_DISTANCE_KM = 1.5e6;
 // Halfway between 4+ (4.33) and 5− (4.67): every bar above it is at least G1
 const STORM_THRESHOLD = 4.5;
+// Night shading: dark enough for aurora once the Sun is 12° below the horizon
+// (nautical twilight), seen from the middle of Germany
+const GERMANY = { lat: 51, lon: 10 };
+const DARK_SUN_ELEVATION = -12;
+// Bars at least this wide (px) carry their value as a label
+const LABEL_MIN_BAR_PX = 16;
 
 const LEVELS = ['quiet', 'unsettled', 'active', 'minor', 'moderate', 'strong', 'severe', 'extreme'];
 const STORM_LEVELS = LEVELS.slice(3);  // G1 … G5
@@ -253,7 +259,8 @@ const STRINGS = {
       legendStorm: 'Sturm (ab Kp 5−)',
       legendForecast: 'Prognose (NOAA)',
       legendHp30: 'Hp30 (30 Min.)',
-      chartNote: 'Zeiten in UTC. Jeder Balken ist ein Drei-Stunden-Intervall; Balken über der gestrichelten Linie erreichen Sturmstärke. Schraffierte Balken rechts von „jetzt“ sind die Prognose der NOAA.',
+      legendNight: 'Dunkel in Mitteldeutschland',
+      chartNote: 'Zeiten in UTC. Jeder Balken ist ein Drei-Stunden-Intervall; Balken über der gestrichelten Linie erreichen Sturmstärke. Schraffierte Balken rechts von „jetzt“ sind die Prognose der NOAA. Grau hinterlegt: In der Mitte Deutschlands steht die Sonne mehr als 12° unter dem Horizont, dunkel genug für Polarlicht.',
       scaleTitle: 'Polarlicht-Sichtbarkeit nach Kp-Stufe',
       thKp: 'Kp',
       thLevel: 'Stufe',
@@ -586,7 +593,90 @@ const nowLine = {
     ctx.stroke();
     ctx.font = `11px ${cssVar('--font-mono')}`;
     ctx.textAlign = 'center';
-    ctx.fillText(T.nowMarker, x, chartArea.top - 4);
+    ctx.fillText(T.nowMarker, x, chartArea.top - 6);
+    ctx.restore();
+  },
+};
+
+// Sun elevation in degrees, low-precision formula of the Astronomical Almanac
+// (good to a fraction of a degree, plenty for shading nights)
+function sunElevation(ms, latDeg, lonDeg) {
+  const rad = Math.PI / 180;
+  const d = ms / 86_400_000 - 10_957.5;  // days since J2000.0
+  const g = (357.529 + 0.98560028 * d) * rad;
+  const lambda = (280.459 + 0.98564736 * d + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * rad;
+  const epsilon = (23.439 - 0.00000036 * d) * rad;
+  const rightAscension = Math.atan2(Math.cos(epsilon) * Math.sin(lambda), Math.cos(lambda));
+  const declination = Math.asin(Math.sin(epsilon) * Math.sin(lambda));
+  const hourAngle = (280.46061837 + 360.98564736629 * d + lonDeg) * rad - rightAscension;
+  const lat = latDeg * rad;
+  return Math.asin(
+    Math.sin(lat) * Math.sin(declination) + Math.cos(lat) * Math.cos(declination) * Math.cos(hourAngle),
+  ) / rad;
+}
+
+// Time spans in which it is dark in central Germany, sampled every 10 minutes
+const darkCache = new Map();
+function darkIntervals(from, to) {
+  const key = `${from}-${to}`;
+  if (!darkCache.has(key)) {
+    const step = 10 * 60 * 1000;
+    const spans = [];
+    let start = null;
+    for (let t = from; t <= to; t += step) {
+      const dark = sunElevation(t, GERMANY.lat, GERMANY.lon) < DARK_SUN_ELEVATION;
+      if (dark && start === null) start = t;
+      if (!dark && start !== null) {
+        spans.push([start, t]);
+        start = null;
+      }
+    }
+    if (start !== null) spans.push([start, to]);
+    darkCache.clear();
+    darkCache.set(key, spans);
+  }
+  return darkCache.get(key);
+}
+
+// Night bands, drawn first so grid lines and bars stay on top
+const nightBands = {
+  id: 'nightBands',
+  beforeDraw({ ctx, chartArea: area, scales: { x } }) {
+    if (!area) return;
+    ctx.save();
+    ctx.fillStyle = cssVar('--bg-raised');
+    for (const [from, to] of darkIntervals(x.min, x.max)) {
+      const left = Math.max(area.left, x.getPixelForValue(from));
+      const right = Math.min(area.right, x.getPixelForValue(to));
+      if (right > left) ctx.fillRect(left, area.top, right - left, area.bottom - area.top);
+    }
+    ctx.restore();
+  },
+};
+
+// Value on top of each bar when there is room, otherwise only on the highest measured one
+const valueLabels = {
+  id: 'valueLabels',
+  afterDatasetsDraw(c) {
+    const bars = c.getDatasetMeta(0).data;
+    const points = c.data.datasets[0].data;
+    if (!bars.length) return;
+    const roomy = bars[0].width >= LABEL_MIN_BAR_PX;
+    let peak = -1;
+    points.forEach((p, i) => {
+      if (p.kind === 'measured' && (peak < 0 || p.y > points[peak].y)) peak = i;
+    });
+
+    const { ctx } = c;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    bars.forEach((bar, i) => {
+      if (!roomy && i !== peak) return;
+      ctx.font = `${i === peak ? 700 : 400} 11px ${cssVar('--font-mono')}`;
+      ctx.fillStyle = i === peak ? cssVar('--text') : cssVar('--text-muted');
+      ctx.fillText(kpThirds(points[i].y), bar.x, bar.y - 3);
+    });
     ctx.restore();
   },
 };
@@ -724,7 +814,7 @@ function renderChart() {
       responsive: true,
       maintainAspectRatio: false,
       animation: reducedMotion ? false : { duration: 300 },
-      layout: { padding: { top: 14 } },
+      layout: { padding: { top: 22 } },
       interaction: { mode: 'interval', intersect: false },
       plugins: {
         legend: { display: false },
@@ -792,7 +882,7 @@ function renderChart() {
         },
       },
     },
-    plugins: [stormLine, nowLine],
+    plugins: [nightBands, stormLine, valueLabels, nowLine],
   });
 
   const peak = peakOf(chartData.kp);
