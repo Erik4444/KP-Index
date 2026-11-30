@@ -20,5 +20,7 @@ class TTLCache:
 
 
 # Module-level singletons
-gfz_cache = TTLCache(ttl_seconds=300)   # 5-min TTL for historical data
-noaa_cache = TTLCache(ttl_seconds=180)  # 3-min TTL for real-time data
+gfz_cache = TTLCache(ttl_seconds=300)         # Kp and Hp30 from GFZ
+noaa_cache = TTLCache(ttl_seconds=180)        # NOAA estimated Kp
+forecast_cache = TTLCache(ttl_seconds=900)    # NOAA issues new forecasts only a few times a day
+solar_wind_cache = TTLCache(ttl_seconds=180)  # 1-minute data; the page refreshes every 3 minutes

@@ -1,12 +1,14 @@
+import asyncio
 import logging
 from contextlib import asynccontextmanager
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from kp.client import fetch_merged
+from kp.client import fetch_hp30, fetch_merged, fetch_noaa_forecast, fetch_solar_wind
 from kp.models import (
     kp_class,
     kp_to_aurora_text,
@@ -19,23 +21,35 @@ from kp.models import (
 log = logging.getLogger("kp.server")
 
 STATIC_DIR = Path(__file__).parent / "static"
+KP_INTERVAL = timedelta(hours=3)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Pre-warm cache so the first web request is not cold
-    try:
-        await fetch_merged(days_back=7)
-    except Exception:
-        pass
+    # Pre-warm the caches so the first page view is not cold; failures surface on request
+    await asyncio.gather(
+        fetch_merged(days_back=7), fetch_noaa_forecast(), fetch_solar_wind(), return_exceptions=True
+    )
     yield
 
 
 app = FastAPI(
     title="Kp Index Monitor",
-    description="Geomagnetic Kp index from GFZ Potsdam (CC BY 4.0), gaps filled with NOAA SWPC estimates.",
+    description=(
+        "Geomagnetic Kp and Hp30 from GFZ Potsdam (CC BY 4.0), gaps filled with NOAA SWPC "
+        "estimates, plus NOAA's Kp forecast and real-time solar wind at L1."
+    ),
     lifespan=lifespan,
 )
+
+
+async def _load(fetch, *args):
+    """Run a fetcher and turn any upstream failure into a 503."""
+    try:
+        return await fetch(*args)
+    except Exception as e:
+        log.error("%s failed: %s", fetch.__name__, e, exc_info=True)
+        raise HTTPException(status_code=503, detail=str(e))
 
 
 @app.middleware("http")
@@ -53,12 +67,7 @@ async def revalidate_page_and_assets(request: Request, call_next):
 @app.get("/api/kp/current")
 async def get_current():
     """Most recent Kp value with activity level, NOAA G-scale and an aurora hint for Germany."""
-    try:
-        data = await fetch_merged(days_back=2)
-    except Exception as e:
-        log.error("fetch_merged failed: %s", e, exc_info=True)
-        raise HTTPException(status_code=503, detail=str(e))
-
+    data = await _load(fetch_merged, 2)
     if not data.readings:
         raise HTTPException(status_code=404, detail="No data available")
 
@@ -82,12 +91,7 @@ async def get_current():
 async def get_history(days: int = 7):
     """Kp readings of the last 1–30 days, one per 3-hour interval."""
     days = min(max(days, 1), 30)
-    try:
-        data = await fetch_merged(days_back=days)
-    except Exception as e:
-        log.error("fetch_merged failed: %s", e, exc_info=True)
-        raise HTTPException(status_code=503, detail=str(e))
-
+    data = await _load(fetch_merged, days)
     return {
         "readings": [
             {
@@ -101,6 +105,52 @@ async def get_history(days: int = 7):
         ],
         "fetched_at": data.fetched_at.isoformat(),
         "count": len(data.readings),
+    }
+
+
+@app.get("/api/kp/forecast")
+async def get_forecast():
+    """NOAA SWPC's Kp forecast for the coming days, one value per 3-hour interval."""
+    data = await _load(fetch_noaa_forecast)
+    now = datetime.now(timezone.utc)
+    upcoming = [r for r in data.readings if r.timestamp + KP_INTERVAL > now]
+    return {
+        "readings": [
+            {
+                "timestamp": r.timestamp.isoformat(),
+                "kp": r.kp,
+                "g_scale": kp_to_g_scale(r.kp),
+                "color": kp_to_color(r.kp),
+            }
+            for r in upcoming
+        ],
+        "fetched_at": data.fetched_at.isoformat(),
+        "count": len(upcoming),
+    }
+
+
+@app.get("/api/hp30/history")
+async def get_hp30_history(days: int = 7):
+    """GFZ Hp30 values of the last 1–30 days, one per 30-minute interval (open-ended above 9)."""
+    days = min(max(days, 1), 30)
+    data = await _load(fetch_hp30, days)
+    return {
+        "readings": [{"timestamp": v.timestamp.isoformat(), "hp30": v.value} for v in data.values],
+        "fetched_at": data.fetched_at.isoformat(),
+        "count": len(data.values),
+    }
+
+
+@app.get("/api/solar-wind")
+async def get_solar_wind():
+    """Solar wind at L1 over the last 6 hours: 5-minute means of NOAA's real-time data."""
+    data = await _load(fetch_solar_wind)
+    if not data.samples:
+        raise HTTPException(status_code=404, detail="No solar wind data available")
+    return {
+        "source": data.source,
+        "samples": [s.model_dump(mode="json") for s in data.samples],
+        "fetched_at": data.fetched_at.isoformat(),
     }
 
 

@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from kp.client import merge_readings, parse_noaa
+from kp.client import aggregate_solar_wind, merge_readings, parse_noaa, parse_noaa_forecast
 from kp.models import KpReading, KpResponse, kp_class, kp_to_color, kp_to_g_scale, kp_to_thirds
 
 T0 = datetime(2026, 11, 30, 12, tzinfo=timezone.utc)
@@ -67,6 +67,53 @@ class MergeTest(unittest.TestCase):
         gfz = series("gfz", "def", [1.0, 2.0, 3.0])
         merged = merge_readings(gfz, None, since=T0 + timedelta(hours=1))
         self.assertEqual([r.kp for r in merged], [2.0, 3.0])
+
+
+class ForecastParserTest(unittest.TestCase):
+    def test_keeps_only_predicted_rows(self):
+        raw = [
+            {"time_tag": "2026-11-30T15:00:00", "kp": 1.67, "observed": "observed", "noaa_scale": None},
+            {"time_tag": "2026-11-30T18:00:00", "kp": 1.0, "observed": "estimated", "noaa_scale": None},
+            {"time_tag": "2026-12-01T00:00:00", "kp": 5.33, "observed": "predicted", "noaa_scale": "G1"},
+        ]
+        (reading,) = parse_noaa_forecast(raw)
+        self.assertEqual(reading.timestamp, datetime(2026, 12, 1, tzinfo=timezone.utc))
+        self.assertEqual((reading.kp, reading.status), (5.33, "predicted"))
+
+    def test_legacy_rows(self):
+        raw = [
+            ["time_tag", "kp", "observed", "noaa_scale"],
+            ["2026-12-01 00:00:00", "2.33", "predicted", None],
+        ]
+        self.assertEqual([r.kp for r in parse_noaa_forecast(raw)], [2.33])
+
+
+class SolarWindTest(unittest.TestCase):
+    def test_averages_only_the_active_spacecraft(self):
+        wind = [
+            {"time_tag": "2026-11-30T20:01:00", "active": True, "source": "SOLAR1", "proton_speed": 400.0, "proton_density": 2.0},
+            {"time_tag": "2026-11-30T20:03:00", "active": True, "source": "SOLAR1", "proton_speed": 420.0, "proton_density": None},
+            {"time_tag": "2026-11-30T20:02:00", "active": False, "source": "ACE", "proton_speed": 900.0, "proton_density": 9.0},
+            {"time_tag": "2026-11-30T20:06:00", "active": True, "source": "SOLAR1", "proton_speed": 500.0, "proton_density": 3.0},
+        ]
+        mag = [
+            {"time_tag": "2026-11-30T20:02:00", "active": True, "source": "SOLAR1", "bz_gsm": -4.0, "bt": 5.0},
+            {"time_tag": "2026-11-30T20:04:00", "active": True, "source": "SOLAR1", "bz_gsm": -6.0, "bt": 7.0},
+        ]
+        source, samples = aggregate_solar_wind(wind, mag, since=datetime(2026, 11, 30, 20, tzinfo=timezone.utc))
+        self.assertEqual(source, "SOLAR1")
+        self.assertEqual([s.timestamp.minute for s in samples], [0, 5])
+        first, second = samples
+        self.assertEqual((first.speed, first.density, first.bz, first.bt), (410.0, 2.0, -5.0, 6.0))
+        self.assertEqual((second.speed, second.bz), (500.0, None))
+
+    def test_window_and_malformed_rows(self):
+        wind = [
+            {"time_tag": "2026-11-30T19:59:00", "active": True, "source": "SOLAR1", "proton_speed": 400.0},
+            {"time_tag": "not a time", "active": True, "proton_speed": 1.0},
+            "garbage",
+        ]
+        self.assertEqual(aggregate_solar_wind(wind, [], since=datetime(2026, 11, 30, 20, tzinfo=timezone.utc)), (None, []))
 
 
 if __name__ == "__main__":
